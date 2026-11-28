@@ -21,7 +21,8 @@ import 'package:contact_duel/common/theme.dart';
 import 'package:contact_duel/features/arena/logic/gamepad_input.dart';
 
 class ArenaPage extends ConsumerStatefulWidget {
-  const ArenaPage({super.key});
+  const ArenaPage({super.key, this.preview = false});
+  final bool preview;
   @override
   ConsumerState<ArenaPage> createState() => _ArenaPageState();
 }
@@ -76,6 +77,7 @@ class _ArenaPageState extends ConsumerState<ArenaPage>
   }
 
   void pollPad(Duration elapsed) {
+    if (widget.preview) return;
     final input = gamepad.poll(elapsed);
     if (input == null) return;
     final pressed = input.pressed;
@@ -210,155 +212,154 @@ class _ArenaPageState extends ConsumerState<ArenaPage>
                     size: layout.touchKeySize,
                   ),
                 );
-                return Align(
-                  alignment: layout.victoryMenu == VictoryMenuPosition.overlay
-                      ? Alignment.center
-                      : Alignment.topCenter,
-                  child: SingleChildScrollView(
-                    physics:
-                        game.playing && layout.controls == ControlDisplay.touch
-                        ? const NeverScrollableScrollPhysics()
-                        : null,
-                    padding: EdgeInsets.all(layout.inset),
-                    child: ConstrainedBox(
-                      constraints: const BoxConstraints(maxWidth: 1160),
-                      child: Focus(
-                        autofocus: true,
-                        focusNode: arenaFocus,
-                        onFocusChange: (focused) {
-                          if (!focused) game.held.clear();
-                        },
-                        onKeyEvent: (_, event) {
-                          if (layout.controls == ControlDisplay.gamepad &&
-                              event is KeyDownEvent) {
-                            ref
-                                .read(gamepadActiveProvider.notifier)
-                                .setActive(false);
-                          }
-                          if (!game.playing && event is KeyDownEvent) {
-                            if (event.logicalKey == LogicalKeyboardKey.keyT &&
-                                trueModeUnlocked) {
-                              startTrueMode();
-                            } else if (event.logicalKey ==
-                                    LogicalKeyboardKey.keyR &&
-                                game.phase.value == DuelPhase.won) {
-                              if (armed) game.start();
-                            } else if (game.phase.value == DuelPhase.ready ||
-                                (game.phase.value == DuelPhase.lost &&
-                                    event.logicalKey ==
-                                        LogicalKeyboardKey.keyR) ||
-                                (game.phase.value == DuelPhase.won &&
-                                    event.logicalKey ==
-                                        LogicalKeyboardKey.keyP)) {
-                              continueScreen();
-                            }
-                            return KeyEventResult.handled;
-                          }
-                          final key = keys[event.logicalKey];
-                          if (key == null || !game.playing) {
-                            return KeyEventResult.ignored;
-                          }
-                          if (event is! KeyRepeatEvent) {
-                            game.input(key, event is KeyDownEvent);
-                          }
-                          return KeyEventResult.handled;
-                        },
-                        child: Column(
-                          mainAxisSize: MainAxisSize.min,
+                final content = Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    if (layout.victoryMenu == VictoryMenuPosition.beside)
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          SizedBox(width: layout.arenaMaxWidth, child: arena),
+                          SizedBox(
+                            width: (viewport.maxWidth - 2 * layout.inset) * .48,
+                            child: detached
+                                ? menu(phase)
+                                : layout.controls == ControlDisplay.touch
+                                ? touch
+                                : const SizedBox.shrink(),
+                          ),
+                        ],
+                      )
+                    else ...[
+                      if (!portrait) arena,
+                      if (portrait) ...[
+                        SizedBox(height: layout.controlGap),
+                        IndexedStack(
+                          alignment: Alignment.topCenter,
+                          index: switch (phase) {
+                            DuelPhase.ready => 0,
+                            DuelPhase.lost => 2,
+                            DuelPhase.won => trueModeUnlocked ? 4 : 3,
+                            _ => 1,
+                          },
                           children: [
-                            if (layout.victoryMenu ==
-                                VictoryMenuPosition.beside)
-                              Row(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                mainAxisAlignment:
-                                    MainAxisAlignment.spaceBetween,
-                                children: [
-                                  SizedBox(
-                                    width: layout.arenaMaxWidth,
-                                    child: arena,
-                                  ),
-                                  SizedBox(
-                                    width:
-                                        (viewport.maxWidth - 2 * layout.inset) *
-                                        .48,
-                                    child: detached
-                                        ? menu(phase)
-                                        : layout.controls ==
-                                              ControlDisplay.touch
-                                        ? touch
-                                        : const SizedBox.shrink(),
-                                  ),
-                                ],
-                              )
-                            else ...[
-                              arena,
-                              if (portrait) ...[
-                                SizedBox(height: layout.controlGap),
-                                IndexedStack(
-                                  alignment: Alignment.topCenter,
-                                  index: switch (phase) {
-                                    DuelPhase.ready => 0,
-                                    DuelPhase.lost => 2,
-                                    DuelPhase.won => trueModeUnlocked ? 4 : 3,
-                                    _ => 1,
-                                  },
-                                  children: [
-                                    menu(
-                                      DuelPhase.ready,
-                                      active: phase == DuelPhase.ready,
-                                    ),
-                                    if (layout.controls ==
-                                        ControlDisplay.gamepad)
-                                      const ControlsLegend(usingPad: true)
-                                    else
-                                      touch,
-                                    menu(
-                                      DuelPhase.lost,
-                                      active: phase == DuelPhase.lost,
-                                    ),
-                                    menu(
-                                      DuelPhase.won,
-                                      unlocked: false,
-                                      notice: false,
-                                      active:
-                                          phase == DuelPhase.won &&
-                                          !trueModeUnlocked,
-                                    ),
-                                    menu(
-                                      DuelPhase.won,
-                                      unlocked: true,
-                                      notice:
-                                          phase != DuelPhase.won ||
-                                          showUnlockNotice,
-                                      active:
-                                          phase == DuelPhase.won &&
-                                          trueModeUnlocked,
-                                    ),
-                                  ],
-                                ),
-                              ],
-                            ],
-                            if (!portrait &&
-                                (layout.controls == ControlDisplay.keyboard ||
-                                    layout.controls ==
-                                        ControlDisplay.gamepad)) ...[
-                              const SizedBox(height: 16),
-                              ControlsLegend(
-                                usingPad:
-                                    layout.controls == ControlDisplay.gamepad,
-                              ),
-                            ],
-                            if (layout.controls == ControlDisplay.touch &&
-                                layout.victoryMenu ==
-                                    VictoryMenuPosition.overlay) ...[
-                              SizedBox(height: layout.controlGap),
+                            menu(
+                              DuelPhase.ready,
+                              active: phase == DuelPhase.ready,
+                            ),
+                            if (layout.controls == ControlDisplay.gamepad)
+                              const ControlsLegend(usingPad: true)
+                            else
                               touch,
-                            ],
+                            menu(
+                              DuelPhase.lost,
+                              active: phase == DuelPhase.lost,
+                            ),
+                            menu(
+                              DuelPhase.won,
+                              unlocked: false,
+                              notice: false,
+                              active:
+                                  phase == DuelPhase.won && !trueModeUnlocked,
+                            ),
+                            menu(
+                              DuelPhase.won,
+                              unlocked: true,
+                              notice:
+                                  phase != DuelPhase.won || showUnlockNotice,
+                              active:
+                                  phase == DuelPhase.won && trueModeUnlocked,
+                            ),
                           ],
                         ),
+                      ],
+                    ],
+                    if (!portrait &&
+                        (layout.controls == ControlDisplay.keyboard ||
+                            layout.controls == ControlDisplay.gamepad)) ...[
+                      const SizedBox(height: 16),
+                      ControlsLegend(
+                        usingPad: layout.controls == ControlDisplay.gamepad,
                       ),
-                    ),
-                  ),
+                    ],
+                    if (layout.controls == ControlDisplay.touch &&
+                        layout.victoryMenu == VictoryMenuPosition.overlay) ...[
+                      SizedBox(height: layout.controlGap),
+                      touch,
+                    ],
+                  ],
+                );
+                return Focus(
+                  autofocus: true,
+                  focusNode: arenaFocus,
+                  onFocusChange: (focused) {
+                    if (!focused) game.held.clear();
+                  },
+                  onKeyEvent: (_, event) {
+                    if (layout.controls == ControlDisplay.gamepad &&
+                        event is KeyDownEvent) {
+                      ref.read(gamepadActiveProvider.notifier).setActive(false);
+                    }
+                    if (!game.playing && event is KeyDownEvent) {
+                      if (event.logicalKey == LogicalKeyboardKey.keyT &&
+                          trueModeUnlocked) {
+                        startTrueMode();
+                      } else if (event.logicalKey == LogicalKeyboardKey.keyR &&
+                          game.phase.value == DuelPhase.won) {
+                        if (armed) game.start();
+                      } else if (game.phase.value == DuelPhase.ready ||
+                          (game.phase.value == DuelPhase.lost &&
+                              event.logicalKey == LogicalKeyboardKey.keyR) ||
+                          (game.phase.value == DuelPhase.won &&
+                              event.logicalKey == LogicalKeyboardKey.keyP)) {
+                        continueScreen();
+                      }
+                      return KeyEventResult.handled;
+                    }
+                    final key = keys[event.logicalKey];
+                    if (key == null || !game.playing) {
+                      return KeyEventResult.ignored;
+                    }
+                    if (event is! KeyRepeatEvent) {
+                      game.input(key, event is KeyDownEvent);
+                    }
+                    return KeyEventResult.handled;
+                  },
+                  child: portrait
+                      ? Padding(
+                          padding: EdgeInsets.all(layout.inset),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              arena,
+                              Expanded(
+                                child: SingleChildScrollView(
+                                  physics:
+                                      game.playing &&
+                                          layout.controls ==
+                                              ControlDisplay.touch
+                                      ? const NeverScrollableScrollPhysics()
+                                      : null,
+                                  child: content,
+                                ),
+                              ),
+                            ],
+                          ),
+                        )
+                      : Align(
+                          alignment:
+                              layout.victoryMenu == VictoryMenuPosition.overlay
+                              ? Alignment.center
+                              : Alignment.topCenter,
+                          child: SingleChildScrollView(
+                            padding: EdgeInsets.all(layout.inset),
+                            child: ConstrainedBox(
+                              constraints: const BoxConstraints(maxWidth: 1160),
+                              child: content,
+                            ),
+                          ),
+                        ),
                 );
               },
             );
