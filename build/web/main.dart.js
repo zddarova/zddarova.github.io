@@ -7904,9 +7904,11 @@ s=r
 p=p.document.body
 if(p!=null)p.append(s)
 try{s.click()}finally{s.remove()}},
-Wd(a){var s=null
-if(!$.Wy()&&!$.aCR())return a
-return A.lK(B.aY,a,s,new A.aoT(),s,s,s,s)},
+Wd(a,b){var s,r=null
+if(!$.Wy())s=!b||!$.aCR()
+else s=!1
+if(s)return a
+return A.lK(B.aY,a,r,new A.aoT(),r,r,r,r)},
 aoT:function aoT(){},
 aIi(){return new A.m5()},
 aJC(){return new A.jj()},
@@ -41029,10 +41031,10 @@ A.yN.prototype={
 J(a){return A.jb(A.nx(this.c,B.cK,B.b_,8),null,224)}}
 A.iW.prototype={
 J(a){var s=null,r=this.e,q=this.d,p=this.c?new A.IK(r,s,s,s,s,B.D,s,!1,s,!0,s,A.ic(q,s,s,s),s):new A.Kv(r,s,s,s,s,s,s,!1,s,!0,s,A.ic(q,s,s,s),s)
-return r==null?p:A.Wd(p)}}
+return r==null?p:A.Wd(p,!0)}}
 A.yV.prototype={
 Du(a,b){var s=null,r=b.iH($.Gt(),t.y),q=r?"Enable music [M]":"Mute music [M]"
-return A.Wd(A.Ji(s,s,s,A.Jh(r?B.DY:B.DZ,B.aG,s,s),s,s,new A.a6W(this,b),s,s,s,q))}}
+return A.Wd(A.Ji(s,s,s,A.Jh(r?B.DY:B.DZ,B.aG,s,s),s,s,new A.a6W(this,b),s,s,s,q),!0)}}
 A.a6W.prototype={
 $0(){this.b.bN($.Gt().ghU(),t.Yh).tD()
 var s=this.a.e
@@ -41985,7 +41987,7 @@ if(!f.gex()&&!p)h.push(k.$1(b0.a.b))
 if(f.gex())h.push(A.KS(b1,A.lm(new A.cX(B.D4,new A.KQ(b0.a.a,b1),b1),B.zT,B.bp),b1,b1,12,b1,10,b1))
 e=b0.a
 if(e.b!==B.at){d=A.c([new A.yV(s.as.gnh(),b1)],g)
-if(f.gex())d.push(A.Wd(A.Ji(b1,b1,b1,B.E2,b1,b1,s.gag6(),b1,b1,b1,"Exit to main menu [Esc / Enter]")))
+if(f.gex())d.push(A.Wd(A.Ji(b1,b1,b1,B.E2,b1,b1,s.gag6(),b1,b1,b1,"Exit to main menu [Esc / Enter]"),!0))
 h.push(A.KS(b1,A.pd(d,B.ak,B.aZ,B.b_,0),b1,b1,b1,4,0,b1))}a6=new A.fH(new A.a1(0,j,0,1/0),new A.GO(1.7777777777777777,A.mj(B.c4,h,B.a6,B.O_,b1),b1),b1)
 j=f.gex()
 h=f.gex()&&!s.a.d
@@ -42240,7 +42242,7 @@ s.a.ji(r,!1)},
 $S:0}
 A.amO.prototype={
 $2(a,b){var s=this.b.$2(a,b)
-return this.a.a.c?A.Wd(s):s},
+return this.a.a.c?A.Wd(s,!1):s},
 $1(a){return this.$2(a,null)},
 $S:154}
 A.amD.prototype={
@@ -42305,7 +42307,7 @@ l.m(0,B.Nf,new A.Zp())
 l.m(0,B.xL,n)
 if(p)l.m(0,B.y0,m)
 o=t.E
-s=A.pd(A.c([A.Wd(B.zu),B.IZ],o),B.ak,B.fN,B.bV,0)
+s=A.pd(A.c([A.Wd(B.zu,!0),B.IZ],o),B.ak,B.fN,B.bV,0)
 r=A.arw(A.pw(A.c([A.pw(q,q,q,q,q,q,q,q,q,B.OH.aep(44),"Andrii K\n"),B.Ox,B.Oy],t.VO),q,q,q,q,q,q,q,q,q,q),q,B.c1)
 n=A.c([new A.rB(new A.Zq(),$.at9(),B.dv,q),new A.rB(new A.Zr(),$.at8(),B.dv,q),new A.pb(n,!1,q)],o)
 if(p)n.push(new A.pb(m,!0,q))

@@ -49,8 +49,8 @@ void _pressFeedback() {
   }
 }
 
-Widget hapticSurface(Widget child) {
-  if (!_canVibrate && !_useSwitch) return child;
+Widget hapticSurface(Widget child, {bool allowSwitch = true}) {
+  if (!_canVibrate && (!allowSwitch || !_useSwitch)) return child;
   return Listener(
     onPointerDown: (event) {
       if (event.kind == PointerDeviceKind.touch) _pressFeedback();

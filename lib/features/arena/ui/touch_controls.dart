@@ -121,7 +121,8 @@ class _TouchControlsState extends State<TouchControls> {
 
     Widget surface(Control control, [String? label]) {
       final button = key(control, label);
-      return widget.active ? hapticSurface(button) : button;
+      // Activating a DOM switch can steal focus during a held game input.
+      return widget.active ? hapticSurface(button, allowSwitch: false) : button;
     }
 
     Widget action(Control control, String label) => Listener(
