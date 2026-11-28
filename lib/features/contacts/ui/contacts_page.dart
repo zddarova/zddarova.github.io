@@ -1,3 +1,5 @@
+import 'package:contact_duel/common/components/pixel_icon.dart';
+
 import '../data/profile.dart';
 
 import 'package:contact_duel/common/components/menu_actions.dart';
@@ -74,7 +76,13 @@ class ContactsPage extends ConsumerWidget {
                         Row(
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
-                            hapticSurface(const BackButton()),
+                            hapticSurface(
+                              IconButton(
+                                tooltip: 'Back',
+                                onPressed: back,
+                                icon: PixelIcon.back.build(),
+                              ),
+                            ),
                             const MusicButton(),
                           ],
                         ),

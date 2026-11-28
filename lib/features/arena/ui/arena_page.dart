@@ -478,7 +478,9 @@ class _Tribute extends StatelessWidget {
     return Text.rich(
       TextSpan(
         children: [
-          const TextSpan(text: 'This mini-game is a tribute to '),
+          const TextSpan(
+            text: 'This mini-game is a tribute to my favorite game - ',
+          ),
           WidgetSpan(
             alignment: PlaceholderAlignment.baseline,
             baseline: TextBaseline.alphabetic,

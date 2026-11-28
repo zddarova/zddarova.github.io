@@ -176,7 +176,7 @@ void main() {
     await tester.pump(const Duration(milliseconds: 400));
     expect(find.byType(ContactsPage), findsOneWidget);
     expect(find.text('Contact details'), findsNothing);
-    final back = tester.getCenter(find.byType(BackButton));
+    final back = tester.getCenter(find.byTooltip('Back'));
     final music = tester.getCenter(
       find.descendant(
         of: find.byType(ContactsPage),

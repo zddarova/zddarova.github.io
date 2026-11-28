@@ -24,6 +24,7 @@ dev_dependencies:
 flutter:
   assets:
     - assets/profile.png
+    - assets/pixel_icons/
   fonts:
     - family: Share Tech Mono
       fonts:

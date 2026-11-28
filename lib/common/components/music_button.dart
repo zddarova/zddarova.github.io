@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:contact_duel/common/haptics/haptics.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:contact_duel/common/theme.dart';
+
+import 'pixel_icon.dart';
+
 import 'package:contact_duel/features/arena/music_controller.dart';
 
 class MusicButton extends ConsumerWidget {
@@ -17,10 +19,7 @@ class MusicButton extends ConsumerWidget {
           ref.read(musicMutedProvider.notifier).toggle();
           onToggle?.call();
         },
-        icon: Icon(
-          muted ? Icons.volume_off_outlined : Icons.volume_up_outlined,
-          color: accent,
-        ),
+        icon: (muted ? PixelIcon.muted : PixelIcon.sound).build(),
       ),
     );
   }
