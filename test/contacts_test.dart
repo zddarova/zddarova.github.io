@@ -1,40 +1,56 @@
-import 'package:contact_duel/main.dart';
-import 'package:contact_duel/warden.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:contact_duel/features/arena/ui/arena_page.dart';
+import 'package:contact_duel/features/contacts/ui/contacts_page.dart';
+import 'package:contact_duel/features/arena/ui/arena_game.dart';
+import 'package:contact_duel/features/arena/logic/arena_rules.dart';
 import 'package:flame/game.dart';
 import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter/services.dart';
 
 void main() {
   testWidgets('victory opens the contact page inside the app', (tester) async {
-    await tester.pumpWidget(const MaterialApp(home: CardPage()));
+    SharedPreferences.setMockInitialValues({});
+    await tester.pumpWidget(
+      const ProviderScope(child: MaterialApp(home: ArenaPage())),
+    );
     expect(find.textContaining('TAKE THE CHALLENGE'), findsOneWidget);
     expect(find.text('LinkedIn'), findsNothing);
     await tester.ensureVisible(find.textContaining('TAKE THE CHALLENGE'));
     await tester.pump();
     await tester.sendKeyEvent(LogicalKeyboardKey.keyQ);
     await tester.pump();
-    final widget = tester.widget<GameWidget<Warden>>(
-      find.byType(GameWidget<Warden>),
+    final widget = tester.widget<GameWidget<ArenaGame>>(
+      find.byType(GameWidget<ArenaGame>),
     );
-    expect(widget.game!.phase.value, DuelPhase.ready);
+    expect(widget.game!.duel.phase.value, DuelPhase.ready);
     await tester.pump(const Duration(seconds: 1));
     await tester.sendKeyEvent(LogicalKeyboardKey.keyQ);
     await tester.pump();
-    expect(widget.game!.phase.value, DuelPhase.solo);
+    expect(widget.game!.duel.phase.value, DuelPhase.solo);
     expect(find.byIcon(Icons.favorite), findsNWidgets(5));
-    widget.game!.takeHit();
+    widget.game!.duel.takeHit();
     await tester.pump();
     expect(find.byIcon(Icons.favorite), findsNWidgets(4));
-    widget.game!.phase.value = DuelPhase.lost;
+    widget.game!.duel.phase.value = DuelPhase.won;
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.text('Play again (True mode) [T]'), findsNothing);
+    expect(
+      (await SharedPreferences.getInstance()).getBool('trueModeUnlocked'),
+      isNot(true),
+    );
+    await tester.tap(find.text('Play again [R]'));
+    await tester.pump();
+    widget.game!.duel.phase.value = DuelPhase.lost;
     await tester.pump();
     await tester.sendKeyEvent(LogicalKeyboardKey.keyQ);
-    expect(widget.game!.phase.value, DuelPhase.lost);
+    expect(widget.game!.duel.phase.value, DuelPhase.lost);
     await tester.pump(const Duration(seconds: 1));
     await tester.tap(find.text('Try again'));
     await tester.pump();
-    expect(widget.game!.phase.value, DuelPhase.solo);
-    widget.game!.phase.value = DuelPhase.won;
+    expect(widget.game!.duel.phase.value, DuelPhase.solo);
+    widget.game!.duel.phase.value = DuelPhase.won;
     await tester.pump();
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 400));
@@ -64,13 +80,38 @@ void main() {
     await tester.sendKeyEvent(LogicalKeyboardKey.keyR);
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 400));
-    expect(widget.game!.phase.value, DuelPhase.solo);
-    expect(widget.game!.lives, 5);
-    widget.game!.phase.value = DuelPhase.won;
+    expect(widget.game!.duel.phase.value, DuelPhase.solo);
+    expect(widget.game!.duel.lives, 5);
+    widget.game!.duel.phase.value = DuelPhase.won;
     await tester.pump(const Duration(seconds: 1));
-    await tester.tap(find.text('Play again (R)'));
+    await tester.tap(find.text('Play again [R]'));
     await tester.pump();
-    expect(widget.game!.phase.value, DuelPhase.solo);
+    expect(widget.game!.duel.phase.value, DuelPhase.solo);
+    expect(
+      (await SharedPreferences.getInstance()).getBool('trueModeUnlocked'),
+      true,
+    );
+    await tester.pumpWidget(const SizedBox());
+    await tester.pumpWidget(
+      const ProviderScope(child: MaterialApp(home: ArenaPage())),
+    );
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.text('True mode [T]'), findsOneWidget);
+    await tester.sendKeyEvent(LogicalKeyboardKey.keyT);
+    final replay = tester
+        .widget<GameWidget<ArenaGame>>(find.byType(GameWidget<ArenaGame>))
+        .game!
+        .duel;
+    expect(replay.trueMode, true);
+    expect(replay.bosses.length, 1);
+    replay.bosses.single.health = 0;
+    replay.step();
+    expect(replay.bosses.map((b) => b.id).toSet(), {0, 1, 2});
+    expect(replay.bosses.map((b) => b.move), [
+      Move.cast,
+      Move.cast,
+      Move.plunge,
+    ]);
     await tester.pumpWidget(const SizedBox());
   });
 }

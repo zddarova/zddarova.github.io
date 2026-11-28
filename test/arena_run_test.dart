@@ -1,9 +1,10 @@
-import 'package:contact_duel/warden.dart';
+import 'package:contact_duel/features/arena/logic/duel.dart';
+import 'package:contact_duel/features/arena/logic/arena_rules.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
   test('arena can be cleared through movement and sword inputs', () {
-    final game = Warden()..start();
+    final game = Duel()..start();
     for (var frame = 0; frame < 6000 && game.playing; frame++) {
       final enemies = game.bosses.where((b) => b.visible).toList()
         ..sort((a, b) => (a.x - game.x).abs().compareTo((b.x - game.x).abs()));
@@ -23,6 +24,6 @@ void main() {
       );
       game.update(tick);
     }
-    expect(game.phase.value, DuelPhase.won, reason: game.status.value);
+    expect(game.phase.value, DuelPhase.won);
   });
 }

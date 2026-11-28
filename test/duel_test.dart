@@ -1,9 +1,11 @@
-import 'package:contact_duel/warden.dart';
+import 'package:contact_duel/features/arena/logic/sentinel.dart';
+import 'package:contact_duel/features/arena/logic/duel.dart';
+import 'package:contact_duel/features/arena/logic/arena_rules.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
   test('one airborne jump, delayed wings impulse and landing recharge', () {
-    final g = Warden()
+    final g = Duel()
       ..start()
       ..input(Control.jump, true);
     for (int i = 0; i < 8; i++) {
@@ -28,10 +30,10 @@ void main() {
     expect(g.airJump, true);
   });
   test('held jump rises higher and dash only recharges on landing in air', () {
-    final full = Warden()
+    final full = Duel()
       ..start()
       ..input(Control.jump, true);
-    final short = Warden()
+    final short = Duel()
       ..start()
       ..input(Control.jump, true)
       ..input(Control.jump, false);
@@ -52,7 +54,7 @@ void main() {
     'both spike pits catch a ground dash and return the player to safety',
     () {
       for (final side in [-1.0, 1.0]) {
-        final g = Warden()..start();
+        final g = Duel()..start();
         g.x = side < 0 ? ledgeLeft + 1 : ledgeRight - 1;
         g.facing = side;
         g.input(Control.dash, true);
@@ -66,7 +68,7 @@ void main() {
   test(
     'pair waits for the partner and launches mirrored volleys on one tick',
     () {
-      final game = Warden()..start();
+      final game = Duel()..start();
       game.bosses.single.health = 0;
       game.step();
       final a = game.bosses.first, b = game.bosses.last;
@@ -99,7 +101,7 @@ void main() {
     },
   );
   test('contact opens after defeating solo and both members of pair', () {
-    final g = Warden()..start();
+    final g = Duel()..start();
     void finishBoss(Sentinel b) {
       b.delay = 0;
       b.elapsed = .1;
