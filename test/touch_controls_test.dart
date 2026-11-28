@@ -27,7 +27,10 @@ void main() {
       await tester.pump();
       final arena = find.byType(GameWidget<ArenaGame>);
       final before = tester.getRect(arena);
-      expect(find.text('Jump'), findsOneWidget);
+      expect(
+        find.text('Jump'),
+        size.height > size.width ? findsNothing : findsOneWidget,
+      );
       await tester.tap(find.text('Start challenge'));
       await tester.pump();
       expect(tester.getRect(arena), before);
@@ -50,6 +53,17 @@ void main() {
       expect(duel.held, {Control.right});
       await move.cancel();
       expect(duel.held, isEmpty);
+      duel.takeHit();
+      duel.phase.value = DuelPhase.won;
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 1100));
+      await tester.pump();
+      expect(tester.getRect(arena), before);
+      expect(find.text('True Mode [T]'), findsNothing);
+      await tester.tap(find.text('Play again [R]'));
+      await tester.pump();
+      expect(duel.phase.value, DuelPhase.solo);
+      expect(tester.getRect(arena), before);
       duel.phase.value = DuelPhase.won;
       await tester.pump();
       expect(tester.getRect(arena), before);

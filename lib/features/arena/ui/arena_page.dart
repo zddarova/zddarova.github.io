@@ -137,18 +137,27 @@ class _ArenaPageState extends ConsumerState<ArenaPage>
                     platform: Theme.of(context).platform,
                   )),
                 );
+                final portrait =
+                    layout.victoryMenu == VictoryMenuPosition.below;
                 final detached =
+                    portrait ||
                     phase == DuelPhase.won &&
-                    layout.victoryMenu != VictoryMenuPosition.overlay;
-                final menu = DuelOverlay(
+                        layout.victoryMenu != VictoryMenuPosition.overlay;
+                DuelOverlay menu(
+                  DuelPhase screen, {
+                  bool? unlocked,
+                  bool? notice,
+                  bool active = true,
+                }) => DuelOverlay(
+                  key: ValueKey((screen, active)),
                   detached: detached,
-                  phase: phase,
-                  armed: armed,
-                  onFadeFinished: ref
-                      .read(screenReadyProvider.notifier)
-                      .finishFade,
-                  showUnlockNotice: showUnlockNotice,
-                  trueModeUnlocked: trueModeUnlocked,
+                  phase: screen,
+                  armed: armed && active,
+                  onFadeFinished: !active
+                      ? () {}
+                      : ref.read(screenReadyProvider.notifier).finishFade,
+                  showUnlockNotice: notice ?? showUnlockNotice,
+                  trueModeUnlocked: unlocked ?? trueModeUnlocked,
                   continueScreen: continueScreen,
                   startTrueMode: startTrueMode,
                   replay: () {
@@ -164,7 +173,7 @@ class _ArenaPageState extends ConsumerState<ArenaPage>
                       fit: StackFit.expand,
                       children: [
                         GameWidget(game: renderer, autofocus: false),
-                        if (!game.playing && !detached) menu,
+                        if (!game.playing && !detached) menu(phase),
                         if (game.playing)
                           Positioned(
                             top: 10,
@@ -202,7 +211,7 @@ class _ArenaPageState extends ConsumerState<ArenaPage>
                   ),
                 );
                 return Align(
-                  alignment: layout.arenaTop == null
+                  alignment: layout.victoryMenu == VictoryMenuPosition.overlay
                       ? Alignment.center
                       : Alignment.topCenter,
                   child: SingleChildScrollView(
@@ -210,12 +219,7 @@ class _ArenaPageState extends ConsumerState<ArenaPage>
                         game.playing && layout.controls == ControlDisplay.touch
                         ? const NeverScrollableScrollPhysics()
                         : null,
-                    padding: EdgeInsets.fromLTRB(
-                      layout.inset,
-                      layout.inset + (layout.arenaTop ?? 0),
-                      layout.inset,
-                      layout.inset,
-                    ),
+                    padding: EdgeInsets.all(layout.inset),
                     child: ConstrainedBox(
                       constraints: const BoxConstraints(maxWidth: 1160),
                       child: Focus(
@@ -278,7 +282,7 @@ class _ArenaPageState extends ConsumerState<ArenaPage>
                                         (viewport.maxWidth - 2 * layout.inset) *
                                         .48,
                                     child: detached
-                                        ? menu
+                                        ? menu(phase)
                                         : layout.controls ==
                                               ControlDisplay.touch
                                         ? touch
@@ -288,10 +292,56 @@ class _ArenaPageState extends ConsumerState<ArenaPage>
                               )
                             else ...[
                               arena,
-                              if (detached) menu,
+                              if (portrait) ...[
+                                SizedBox(height: layout.controlGap),
+                                IndexedStack(
+                                  alignment: Alignment.topCenter,
+                                  index: switch (phase) {
+                                    DuelPhase.ready => 0,
+                                    DuelPhase.lost => 2,
+                                    DuelPhase.won => trueModeUnlocked ? 4 : 3,
+                                    _ => 1,
+                                  },
+                                  children: [
+                                    menu(
+                                      DuelPhase.ready,
+                                      active: phase == DuelPhase.ready,
+                                    ),
+                                    if (layout.controls ==
+                                        ControlDisplay.gamepad)
+                                      const ControlsLegend(usingPad: true)
+                                    else
+                                      touch,
+                                    menu(
+                                      DuelPhase.lost,
+                                      active: phase == DuelPhase.lost,
+                                    ),
+                                    menu(
+                                      DuelPhase.won,
+                                      unlocked: false,
+                                      notice: false,
+                                      active:
+                                          phase == DuelPhase.won &&
+                                          !trueModeUnlocked,
+                                    ),
+                                    menu(
+                                      DuelPhase.won,
+                                      unlocked: true,
+                                      notice:
+                                          phase != DuelPhase.won ||
+                                          showUnlockNotice,
+                                      active:
+                                          phase == DuelPhase.won &&
+                                          trueModeUnlocked,
+                                    ),
+                                  ],
+                                ),
+                              ],
                             ],
-                            if (layout.controls == ControlDisplay.keyboard ||
-                                layout.controls == ControlDisplay.gamepad) ...[
+                            if (!portrait &&
+                                (layout.controls == ControlDisplay.keyboard ||
+                                    layout.controls ==
+                                        ControlDisplay.gamepad)) ...[
                               const SizedBox(height: 16),
                               ControlsLegend(
                                 usingPad:
