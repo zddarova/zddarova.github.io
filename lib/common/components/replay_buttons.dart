@@ -5,20 +5,13 @@ class ReplayButton extends StatelessWidget {
     super.key,
     required this.onPressed,
     this.trueMode = false,
-    this.initial = false,
     this.compact = false,
   });
   final VoidCallback onPressed;
-  final bool trueMode, initial, compact;
+  final bool trueMode, compact;
   @override
   Widget build(BuildContext context) {
-    final label = Text(
-      !trueMode
-          ? 'Play again [R]'
-          : initial
-          ? 'True mode [T]'
-          : 'Play again (True mode) [T]',
-    );
+    final label = Text(trueMode ? 'True Mode [T]' : 'Play again [R]');
     if (compact) return TextButton(onPressed: onPressed, child: label);
     return OutlinedButton(onPressed: onPressed, child: label);
   }

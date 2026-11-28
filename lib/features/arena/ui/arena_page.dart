@@ -90,7 +90,7 @@ class _ArenaPageState extends ConsumerState<ArenaPage>
         }
       } else if (trueModeUnlocked && pressed.contains(3)) {
         startTrueMode();
-      } else if (pressed.isNotEmpty) {
+      } else if (game.phase.value != DuelPhase.won && pressed.isNotEmpty) {
         continueScreen();
       }
     }
@@ -130,6 +130,7 @@ class _ArenaPageState extends ConsumerState<ArenaPage>
   @override
   Widget build(BuildContext context) {
     final armed = ref.watch(screenReadyProvider);
+    final showUnlockNotice = ref.watch(unlockNoticeProvider);
     final trueModeUnlocked = ref.watch(trueModeProvider);
     final (:phase, :health) = ref.watch(duelHudProvider);
     return Scaffold(
@@ -157,7 +158,8 @@ class _ArenaPageState extends ConsumerState<ArenaPage>
                     } else if (event.logicalKey == LogicalKeyboardKey.keyR &&
                         game.phase.value == DuelPhase.won) {
                       if (armed) game.start();
-                    } else {
+                    } else if (game.phase.value != DuelPhase.won ||
+                        event.logicalKey == LogicalKeyboardKey.keyP) {
                       continueScreen();
                     }
                     return KeyEventResult.handled;
@@ -184,6 +186,7 @@ class _ArenaPageState extends ConsumerState<ArenaPage>
                             DuelOverlay(
                               phase: phase,
                               armed: armed,
+                              showUnlockNotice: showUnlockNotice,
                               trueModeUnlocked: trueModeUnlocked,
                               continueScreen: continueScreen,
                               startTrueMode: startTrueMode,

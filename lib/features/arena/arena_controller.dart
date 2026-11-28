@@ -80,14 +80,30 @@ class ScreenGate extends Notifier<bool> {
   }
 }
 
+final unlockNoticeProvider = NotifierProvider<UnlockNotice, bool>(
+  UnlockNotice.new,
+);
+
+class UnlockNotice extends Notifier<bool> {
+  @override
+  bool build() => false;
+  void show() => state = true;
+  void clear() => state = false;
+}
+
 final duelProvider = Provider.autoDispose<Duel>((ref) {
   final game = Duel();
   void onPhaseChanged() {
-    if (game.phase.value == DuelPhase.solo) ref.read(scoreProvider).start();
+    if (game.phase.value == DuelPhase.solo) {
+      ref.read(unlockNoticeProvider.notifier).clear();
+      ref.read(scoreProvider).start();
+    }
     if (game.phase.value == DuelPhase.pair) ref.read(scoreProvider).enterPair();
     if (game.phase.value == DuelPhase.won &&
         !game.tookDamage &&
-        !game.trueMode) {
+        !game.trueMode &&
+        !ref.read(trueModeProvider)) {
+      ref.read(unlockNoticeProvider.notifier).show();
       unawaited(ref.read(trueModeProvider.notifier).unlock());
     }
     if (!game.playing) ref.read(screenReadyProvider.notifier).delay();

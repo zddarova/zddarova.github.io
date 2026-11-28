@@ -35,11 +35,12 @@ void main() {
     expect(find.byIcon(Icons.favorite), findsNWidgets(4));
     widget.game!.duel.phase.value = DuelPhase.won;
     await tester.pump(const Duration(seconds: 1));
-    expect(find.text('Play again (True mode) [T]'), findsNothing);
+    expect(find.text('True Mode [T]'), findsNothing);
     expect(
       (await SharedPreferences.getInstance()).getBool('trueModeUnlocked'),
       isNot(true),
     );
+    expect(find.text('True Mode unlocked'), findsNothing);
     await tester.tap(find.text('Play again [R]'));
     await tester.pump();
     widget.game!.duel.phase.value = DuelPhase.lost;
@@ -55,11 +56,25 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 400));
     expect(find.text('Challenge passed'), findsOneWidget);
-    expect(find.text('View the prize'), findsNothing);
+    expect(find.text('True Mode unlocked'), findsOneWidget);
+    expect(find.text('View prize [P]'), findsNothing);
     await tester.sendKeyEvent(LogicalKeyboardKey.keyQ);
     expect(find.text('Contact details'), findsNothing);
     await tester.pump(const Duration(milliseconds: 600));
-    await tester.tap(find.text('View the prize'));
+    await tester.sendKeyEvent(LogicalKeyboardKey.keyZ);
+    await tester.pump();
+    final prize = find.text('View prize [P]');
+    final replayButton = find.text('Play again [R]');
+    final trueButton = find.text('True Mode [T]');
+    expect(
+      tester.getCenter(prize).dy,
+      lessThan(tester.getCenter(replayButton).dy),
+    );
+    expect(
+      tester.getCenter(replayButton).dy,
+      lessThan(tester.getCenter(trueButton).dy),
+    );
+    await tester.sendKeyEvent(LogicalKeyboardKey.keyP);
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 400));
     expect(find.text('Contact details'), findsOneWidget);
@@ -84,6 +99,7 @@ void main() {
     expect(widget.game!.duel.lives, 5);
     widget.game!.duel.phase.value = DuelPhase.won;
     await tester.pump(const Duration(seconds: 1));
+    expect(find.text('True Mode unlocked'), findsNothing);
     await tester.tap(find.text('Play again [R]'));
     await tester.pump();
     expect(widget.game!.duel.phase.value, DuelPhase.solo);
@@ -96,7 +112,7 @@ void main() {
       const ProviderScope(child: MaterialApp(home: ArenaPage())),
     );
     await tester.pump(const Duration(seconds: 1));
-    expect(find.text('True mode [T]'), findsOneWidget);
+    expect(find.text('True Mode [T]'), findsOneWidget);
     await tester.sendKeyEvent(LogicalKeyboardKey.keyT);
     final replay = tester
         .widget<GameWidget<ArenaGame>>(find.byType(GameWidget<ArenaGame>))
