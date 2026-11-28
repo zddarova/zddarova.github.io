@@ -139,6 +139,62 @@ class _ArenaPageState extends ConsumerState<ArenaPage>
                     platform: Theme.of(context).platform,
                   )),
                 );
+                final detached =
+                    layout.victoryMenu != VictoryMenuPosition.overlay;
+                final menu = DuelOverlay(
+                  detached: detached,
+                  phase: phase,
+                  armed: armed,
+                  onIntroFinished: ref
+                      .read(screenReadyProvider.notifier)
+                      .finishIntro,
+                  showUnlockNotice: showUnlockNotice,
+                  trueModeUnlocked: trueModeUnlocked,
+                  continueScreen: continueScreen,
+                  startTrueMode: startTrueMode,
+                  replay: () {
+                    game.start();
+                    arenaFocus.requestFocus();
+                  },
+                );
+                final arena = ConstrainedBox(
+                  constraints: BoxConstraints(maxWidth: layout.arenaMaxWidth),
+                  child: AspectRatio(
+                    aspectRatio: 16 / 9,
+                    child: Stack(
+                      fit: StackFit.expand,
+                      children: [
+                        GameWidget(game: renderer, autofocus: false),
+                        if (!game.playing && !detached) menu,
+                        if (game.playing)
+                          Positioned(
+                            top: 10,
+                            left: 12,
+                            child: DecoratedBox(
+                              decoration: const BoxDecoration(
+                                color: Color(0xd0151815),
+                              ),
+                              child: Padding(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 10,
+                                  vertical: 6,
+                                ),
+                                child: PlayerHearts(health: health),
+                              ),
+                            ),
+                          ),
+                        if (phase != DuelPhase.ready)
+                          Positioned(
+                            right: 4,
+                            top: 0,
+                            child: MusicButton(
+                              onToggle: arenaFocus.requestFocus,
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
+                );
                 return Center(
                   child: SingleChildScrollView(
                     physics: layout.controls == ControlDisplay.touch
@@ -191,64 +247,19 @@ class _ArenaPageState extends ConsumerState<ArenaPage>
                         child: Column(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            ConstrainedBox(
-                              constraints: BoxConstraints(
-                                maxWidth: layout.arenaMaxWidth,
-                              ),
-                              child: AspectRatio(
-                                aspectRatio: 16 / 9,
-                                child: Stack(
-                                  fit: StackFit.expand,
-                                  children: [
-                                    GameWidget(
-                                      game: renderer,
-                                      autofocus: false,
-                                    ),
-                                    if (!game.playing)
-                                      DuelOverlay(
-                                        phase: phase,
-                                        armed: armed,
-                                        onIntroFinished: ref
-                                            .read(screenReadyProvider.notifier)
-                                            .finishIntro,
-                                        showUnlockNotice: showUnlockNotice,
-                                        trueModeUnlocked: trueModeUnlocked,
-                                        continueScreen: continueScreen,
-                                        startTrueMode: startTrueMode,
-                                        replay: () {
-                                          game.start();
-                                          arenaFocus.requestFocus();
-                                        },
-                                      ),
-                                    if (game.playing)
-                                      Positioned(
-                                        top: 10,
-                                        left: 12,
-                                        child: DecoratedBox(
-                                          decoration: const BoxDecoration(
-                                            color: Color(0xd0151815),
-                                          ),
-                                          child: Padding(
-                                            padding: const EdgeInsets.symmetric(
-                                              horizontal: 10,
-                                              vertical: 6,
-                                            ),
-                                            child: PlayerHearts(health: health),
-                                          ),
-                                        ),
-                                      ),
-                                    if (phase != DuelPhase.ready)
-                                      Positioned(
-                                        right: 4,
-                                        top: 0,
-                                        child: MusicButton(
-                                          onToggle: arenaFocus.requestFocus,
-                                        ),
-                                      ),
-                                  ],
-                                ),
-                              ),
-                            ),
+                            if (layout.victoryMenu ==
+                                VictoryMenuPosition.beside)
+                              Row(
+                                children: [
+                                  Expanded(child: arena),
+                                  const SizedBox(width: 12),
+                                  Flexible(child: Center(child: menu)),
+                                ],
+                              )
+                            else ...[
+                              arena,
+                              if (detached) menu,
+                            ],
                             if (layout.controls == ControlDisplay.keyboard ||
                                 layout.controls == ControlDisplay.gamepad) ...[
                               const SizedBox(height: 16),
@@ -259,7 +270,10 @@ class _ArenaPageState extends ConsumerState<ArenaPage>
                             ],
                             if (layout.controls == ControlDisplay.touch) ...[
                               SizedBox(height: layout.controlGap),
-                              TouchControls(input: game.input),
+                              TouchControls(
+                                input: game.input,
+                                size: layout.touchKeySize,
+                              ),
                             ],
                           ],
                         ),

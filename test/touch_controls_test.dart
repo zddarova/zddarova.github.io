@@ -8,7 +8,11 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
-  for (final size in [const Size(320, 568), const Size(844, 390)]) {
+  for (final size in [
+    const Size(320, 568),
+    const Size(430, 932),
+    const Size(844, 390),
+  ]) {
     testWidgets('Two-thumb play in a ${size.width} × ${size.height} viewport', (
       tester,
     ) async {
@@ -41,6 +45,25 @@ void main() {
       expect(duel.held, {Control.right});
       await move.cancel();
       expect(duel.held, isEmpty);
+      duel.phase.value = DuelPhase.won;
+      await tester.pump();
+      final view = Offset.zero & size;
+      for (final text in [
+        'View prize [P]',
+        'Play again [R]',
+        'True Mode [T]',
+      ]) {
+        final label = find.text(text);
+        final action = find.ancestor(
+          of: label,
+          matching: find.byWidgetPredicate((w) => w is ButtonStyleButton),
+        );
+        final rect = tester.getRect(action);
+        expect(rect.intersect(view), rect);
+        expect(action.hitTestable(at: const Alignment(0, .95)), findsOneWidget);
+      }
+      await tester.tap(find.text('True Mode [T]'));
+      expect(duel.trueMode, isTrue);
       await tester.pumpWidget(const SizedBox());
     });
   }
