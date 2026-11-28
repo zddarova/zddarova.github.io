@@ -71,7 +71,10 @@ class UnlockNotice extends Notifier<bool> {
 
 final duelProvider = Provider.autoDispose<Duel>((ref) {
   ref.read(musicMutedProvider);
-  final game = Duel(onEnemyHit: hitFeedback);
+  final game = Duel(
+    onEnemyHit: enemyHitFeedback,
+    onPlayerHit: playerHitFeedback,
+  );
   void onPhaseChanged() {
     if (!game.playing) ref.read(screenReadyProvider.notifier).reset();
     if (game.phase.value == DuelPhase.ready) ref.read(scoreProvider).stop();

@@ -28,6 +28,42 @@ void main() {
     expect(hits, 2);
     expect(game.impacts.single.sentinelId, enemy.id);
   });
+  test('damage and final blows have distinct feedback', () {
+    final events = <String>[];
+    final game = Duel(
+      onPlayerHit: () => events.add('hurt'),
+      onEnemyHit: () => events.add('hit'),
+    )..start();
+    game.phase.addListener(() => events.add(game.phase.value.name));
+    game.health.value = 2;
+    game.x = ledgeLeft - 1;
+    game.step();
+    game.x = ledgeLeft - 1;
+    game.step();
+    expect(events, ['hurt']);
+    game.immunity = 0;
+    game.x = ledgeLeft - 1;
+    game.step();
+    expect(events, ['hurt', 'lost']);
+
+    game.start();
+    game.bosses.single.health = 0;
+    game.step();
+    for (final enemy in game.bosses) {
+      enemy.health = 0;
+    }
+    final last = game.bosses.first
+      ..health = 1
+      ..formationMove = Move.rush
+      ..elapsed = 0
+      ..side = 1;
+    game.x = last.x - 4;
+    events.clear();
+    game.input(Control.strike, true);
+    game.step();
+    expect(events, ['won']);
+  });
+
   for (final trueMode in [false, true]) {
     test('sentinels return to their own thrones (True Mode: $trueMode)', () {
       final duel = Duel();

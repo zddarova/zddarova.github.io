@@ -16,8 +16,9 @@ class HitImpact {
 }
 
 class Duel {
-  Duel({this.onEnemyHit});
+  Duel({this.onEnemyHit, this.onPlayerHit});
   final VoidCallback? onEnemyHit;
+  final VoidCallback? onPlayerHit;
   final impacts = <HitImpact>[];
 
   ThroneOccupant occupantOf(int id) {
@@ -172,10 +173,16 @@ class Duel {
     tookDamage = true;
     health.value--;
     immunity = 1.15;
-    if (lives == 0) phase.value = DuelPhase.lost;
+    if (lives == 0) {
+      phase.value = DuelPhase.lost;
+    } else {
+      onPlayerHit?.call();
+    }
   }
 
   void step() {
+    final livesBefore = lives;
+    var hitEnemy = false;
     final dir =
         (held.contains(Control.right) ? 1 : 0) -
         (held.contains(Control.left) ? 1 : 0);
@@ -212,7 +219,7 @@ class Duel {
         b.lastHit = swing;
         b.health--;
         impacts.add(HitImpact(b.id, blade.intersect(b.body).center));
-        onEnemyHit?.call();
+        hitEnemy = true;
 
         if (b.health == 0) continue;
       }
@@ -238,6 +245,7 @@ class Duel {
         phase.value = DuelPhase.won;
       }
     }
+    if (hitEnemy && playing && lives == livesBefore) onEnemyHit?.call();
     if (phase.value == DuelPhase.pair) {
       final living = bosses.where((b) => b.health > 0);
       if (living.length == 1) {

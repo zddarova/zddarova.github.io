@@ -13,7 +13,8 @@ final _useSwitch =
     web.window.navigator.maxTouchPoints > 0 &&
     web.HTMLInputElement().has('switch');
 
-void hitFeedback() => _vibrate(28.toJS);
+void enemyHitFeedback() => _vibrate(28.toJS);
+void playerHitFeedback() => _vibrate(55.toJS);
 void victoryFeedback() => _vibrate([28.toJS, 55.toJS, 65.toJS].toJS);
 void defeatFeedback() => _vibrate([85.toJS, 60.toJS, 35.toJS].toJS);
 
