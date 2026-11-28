@@ -178,16 +178,8 @@ class ArenaGame extends FlameGame {
     }
     for (final b in duel.bosses.where((b) => b.visible)) {
       final color = bossColors[b.id];
-      if (b.elapsed < b.windup) {
-        if (b.move == Move.plunge) {
-          box(Rect.fromLTWH(b.x - 12, floor - 2, 24, 2), color);
-        }
-        if (b.move == Move.rush) {
-          box(
-            Rect.fromLTWH(b.x + (b.side > 0 ? 12 : -26), b.y - 1, 14, 2),
-            color,
-          );
-        }
+      if (b.move == Move.plunge && b.elapsed < b.windup) {
+        box(Rect.fromLTWH(b.x - 12, floor - 2, 24, 2), color);
       }
       final flashing = duel.impacts.any(
         (hit) => hit.sentinelId == b.id && hit.age < .08,
