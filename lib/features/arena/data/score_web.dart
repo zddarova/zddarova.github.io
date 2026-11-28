@@ -24,6 +24,8 @@ class ArenaScore {
   final _voices = <({web.AudioBufferSourceNode source, web.GainNode gain})>[];
   web.AudioContext? _context;
   web.GainNode? _master;
+  web.GainNode? _visibilityGain;
+  Timer? _suspendTimer;
   bool _muted = false;
   bool _visible = !web.document.hidden;
   bool _inPair = false;
@@ -36,7 +38,20 @@ class ArenaScore {
     _visible = visible;
     final context = _context;
     if (context == null) return;
-    _run((visible ? context.resume() : context.suspend()).toDart);
+    _suspendTimer?.cancel();
+    final gain = _visibilityGain!.gain;
+    final now = context.currentTime;
+    final level = gain.value;
+    gain.cancelScheduledValues(now);
+    gain.setValueAtTime(level, now);
+    gain.linearRampToValueAtTime(visible ? 1 : 0, now + .025);
+    if (visible) {
+      _run(context.resume().toDart);
+    } else {
+      _suspendTimer = Timer(const Duration(milliseconds: 40), () {
+        if (!_visible) _run(context.suspend().toDart);
+      });
+    }
   }
 
   void _run(Future<void> operation) {
@@ -65,7 +80,8 @@ class ArenaScore {
 
   void start({bool trueMode = false}) {
     final context = _context ??= web.AudioContext();
-    _master ??= context.createGain()..connect(context.destination);
+    _visibilityGain ??= context.createGain()..connect(context.destination);
+    _master ??= context.createGain()..connect(_visibilityGain!);
     setMuted(_muted);
     _setVisible(_visible);
     _stopVoices();
@@ -132,6 +148,7 @@ class ArenaScore {
   }
 
   void dispose() {
+    _suspendTimer?.cancel();
     stop();
     for (final subscription in _subscriptions) {
       unawaited(subscription.cancel());

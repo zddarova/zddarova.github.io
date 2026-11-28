@@ -2,6 +2,7 @@ import 'dart:js_interop';
 import 'dart:ui' show PointerDeviceKind;
 import 'dart:js_interop_unsafe';
 
+import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 import 'package:web/web.dart' as web;
 
@@ -24,38 +25,45 @@ void _vibrate(JSAny pattern) {
   }
 }
 
-// Older WebKit versions may emit their switch tick during a user gesture.
-// Keep the switch outside the hit area so lifting the finger cannot toggle it.
-void _pressFeedback() {
-  if (web.document.hidden) return;
+Widget hapticSurface(Widget child) {
   if (_canVibrate) {
-    _vibrate(12.toJS);
-    return;
-  }
-  final label = web.HTMLLabelElement()
-    ..setAttribute('aria-hidden', 'true')
-    ..style.cssText =
-        'position:fixed;left:-100px;opacity:0;pointer-events:none;'
-    ..append(
-      web.HTMLInputElement()
-        ..type = 'checkbox'
-        ..setAttribute('switch', '')
-        ..tabIndex = -1,
+    return Listener(
+      onPointerDown: (event) {
+        if (event.kind == PointerDeviceKind.touch) _vibrate(12.toJS);
+      },
+      child: child,
     );
-  web.document.body?.append(label);
-  try {
-    label.click();
-  } finally {
-    label.remove();
   }
-}
-
-Widget hapticSurface(Widget child, {bool allowSwitch = true}) {
-  if (!_canVibrate && (!allowSwitch || !_useSwitch)) return child;
-  return Listener(
-    onPointerDown: (event) {
-      if (event.kind == PointerDeviceKind.touch) _pressFeedback();
-    },
-    child: child,
+  if (!_useSwitch) return child;
+  return Stack(
+    fit: StackFit.passthrough,
+    children: [
+      child,
+      Positioned.fill(
+        child: HtmlElementView.fromTagName(
+          tagName: 'label',
+          hitTestBehavior: PlatformViewHitTestBehavior.transparent,
+          onElementCreated: (element) {
+            final label = element as web.HTMLLabelElement;
+            // WebKit delivers its system tick on a direct tap of the switch or
+            // its label. Flutter handles down/up independently, including holds.
+            label
+              ..setAttribute('data-arena-haptic', '')
+              ..setAttribute('aria-hidden', 'true')
+              ..style.cssText =
+                  'display:block;width:100%;height:100%;opacity:0;'
+                  'touch-action:none;user-select:none;-webkit-user-select:none;'
+                  '-webkit-touch-callout:none;';
+            label.append(
+              web.HTMLInputElement()
+                ..type = 'checkbox'
+                ..setAttribute('switch', '')
+                ..tabIndex = -1
+                ..style.cssText = 'position:absolute;pointer-events:none;',
+            );
+          },
+        ),
+      ),
+    ],
   );
 }
