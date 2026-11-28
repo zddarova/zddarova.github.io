@@ -5,6 +5,7 @@ import 'controls_legend.dart';
 import 'duel_overlay.dart';
 
 import 'package:flutter/material.dart';
+import 'package:url_launcher/link.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flame/game.dart';
 import 'package:flutter/services.dart';
@@ -288,6 +289,8 @@ class _ArenaPageState extends ConsumerState<ArenaPage>
                       SizedBox(height: layout.controlGap),
                       touch,
                     ],
+                    const SizedBox(height: 16),
+                    const _Tribute(),
                   ],
                 );
                 return Focus(
@@ -366,6 +369,41 @@ class _ArenaPageState extends ConsumerState<ArenaPage>
           },
         ),
       ),
+    );
+  }
+}
+
+class _Tribute extends StatelessWidget {
+  const _Tribute();
+
+  @override
+  Widget build(BuildContext context) {
+    const style = TextStyle(fontSize: 13, color: muted);
+    return Wrap(
+      alignment: WrapAlignment.center,
+      crossAxisAlignment: WrapCrossAlignment.center,
+      spacing: 3,
+      children: [
+        const Text('This mini-game is a tribute to', style: style),
+        Link(
+          uri: Uri.https('www.hollowknight.com', '/'),
+          target: LinkTarget.blank,
+          builder: (_, follow) => InkWell(
+            onTap: follow,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 8),
+              child: Text(
+                'Hollow Knight',
+                style: style.copyWith(
+                  color: accent,
+                  decoration: TextDecoration.underline,
+                  decorationColor: accent,
+                ),
+              ),
+            ),
+          ),
+        ),
+      ],
     );
   }
 }
