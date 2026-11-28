@@ -452,31 +452,36 @@ class _Tribute extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     const style = TextStyle(fontSize: 13, color: muted);
-    return Wrap(
-      alignment: WrapAlignment.center,
-      crossAxisAlignment: WrapCrossAlignment.center,
-      spacing: 3,
-      children: [
-        const Text('This mini-game is a tribute to', style: style),
-        Link(
-          uri: Uri.https('www.hollowknight.com', '/'),
-          target: LinkTarget.blank,
-          builder: (_, follow) => InkWell(
-            onTap: follow,
-            child: Padding(
-              padding: const EdgeInsets.symmetric(vertical: 8),
-              child: Text(
-                'Hollow Knight',
-                style: style.copyWith(
-                  color: accent,
-                  decoration: TextDecoration.underline,
-                  decorationColor: accent,
+    return Text.rich(
+      TextSpan(
+        children: [
+          const TextSpan(text: 'This mini-game is a tribute to '),
+          WidgetSpan(
+            alignment: PlaceholderAlignment.baseline,
+            baseline: TextBaseline.alphabetic,
+            child: Link(
+              uri: Uri.https('www.hollowknight.com', '/'),
+              target: LinkTarget.blank,
+              builder: (_, follow) => InkWell(
+                onTap: follow,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 8),
+                  child: Text(
+                    'Hollow Knight',
+                    style: style.copyWith(
+                      color: accent,
+                      decoration: TextDecoration.underline,
+                      decorationColor: accent,
+                    ),
+                  ),
                 ),
               ),
             ),
           ),
-        ),
-      ],
+        ],
+      ),
+      style: style,
+      textAlign: TextAlign.center,
     );
   }
 }
