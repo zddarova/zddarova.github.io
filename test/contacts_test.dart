@@ -38,11 +38,12 @@ void main() {
     await tester.pump();
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 400));
-    expect(find.text('Continue to contacts'), findsNothing);
+    expect(find.text('Challenge passed'), findsOneWidget);
+    expect(find.text('View the prize'), findsNothing);
     await tester.sendKeyEvent(LogicalKeyboardKey.keyQ);
     expect(find.text('Contact details'), findsNothing);
     await tester.pump(const Duration(milliseconds: 600));
-    await tester.tap(find.text('Continue to contacts'));
+    await tester.tap(find.text('View the prize'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 400));
     expect(find.text('Contact details'), findsOneWidget);

@@ -1,4 +1,6 @@
 class ArenaScore {
-  void update({required bool playing, required bool pair}) {}
+  void start() {}
+  void enterPair() {}
+  void setMuted(bool muted) {}
   void dispose() {}
 }

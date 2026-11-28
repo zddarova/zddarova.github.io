@@ -10,25 +10,30 @@ class ArenaScore {
           ..loop = true,
       )
       .toList();
-  bool _playing = false;
 
-  void update({required bool playing, required bool pair}) {
-    if (pair && _playing && _layers.last.volume == 0) {
-      _layers.last.currentTime = _layers.first.currentTime;
-    }
+  void start() {
     _layers.first.volume = .48;
-    _layers.last.volume = pair ? .48 : 0;
-    if (_playing == playing) return;
-    _playing = playing;
+    _layers.last.volume = 0;
     for (final layer in _layers) {
-      if (playing) {
-        layer.currentTime = 0;
-        layer.play().toDart.catchError((Object _) => null);
-      } else {
-        layer.pause();
-      }
+      layer.currentTime = 0;
+      layer.play().toDart.catchError((Object _) => null);
     }
   }
 
-  void dispose() => update(playing: false, pair: false);
+  void enterPair() {
+    _layers.last.currentTime = _layers.first.currentTime;
+    _layers.last.volume = .48;
+  }
+
+  void setMuted(bool muted) {
+    for (final layer in _layers) {
+      layer.muted = muted;
+    }
+  }
+
+  void dispose() {
+    for (final layer in _layers) {
+      layer.pause();
+    }
+  }
 }

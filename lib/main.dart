@@ -57,10 +57,22 @@ class _CardPageState extends State<CardPage>
     with SingleTickerProviderStateMixin {
   final game = Warden();
   final score = ArenaScore();
-  bool music = true;
-  void updateScore() => score.update(
-    playing: game.playing && music,
-    pair: game.phase.value == DuelPhase.pair,
+  final mutedMusic = ValueNotifier(false);
+
+  Widget musicButton() => ValueListenableBuilder<bool>(
+    valueListenable: mutedMusic,
+    builder: (_, muted, _) => IconButton(
+      tooltip: muted ? 'Enable music' : 'Mute music',
+      onPressed: () {
+        mutedMusic.value = !muted;
+        score.setMuted(!muted);
+        if (!contactsOpen) arenaFocus.requestFocus();
+      },
+      icon: Icon(
+        muted ? Icons.volume_off_outlined : Icons.volume_up_outlined,
+        color: accent,
+      ),
+    ),
   );
   Timer? gateTimer;
   bool armed = false;
@@ -88,7 +100,8 @@ class _CardPageState extends State<CardPage>
   }
 
   void onPhaseChanged() {
-    updateScore();
+    if (game.phase.value == DuelPhase.solo) score.start();
+    if (game.phase.value == DuelPhase.pair) score.enterPair();
     if (!game.playing) armAfterPause();
   }
 
@@ -107,7 +120,7 @@ class _CardPageState extends State<CardPage>
     final replay = await Navigator.of(context).push<bool>(
       MaterialPageRoute<bool>(
         settings: const RouteSettings(name: '/contacts'),
-        builder: (_) => const ContactsPage(),
+        builder: (_) => ContactsPage(musicButton: musicButton()),
       ),
     );
     contactsOpen = false;
@@ -168,6 +181,7 @@ class _CardPageState extends State<CardPage>
     game.phase.removeListener(onPhaseChanged);
     gateTimer?.cancel();
     padTicker.dispose();
+    mutedMusic.dispose();
     score.dispose();
     arenaFocus.dispose();
     super.dispose();
@@ -250,7 +264,7 @@ class _CardPageState extends State<CardPage>
                                           switch (phase) {
                                             DuelPhase.ready => 'TAKE THE CHALLENGE\nTO UNLOCK CONTACT DETAILS',
                                             DuelPhase.won =>
-                                              'CHALLENGE CLEARED',
+                                              'Challenge passed',
                                             _ => 'DEFEATED',
                                           },
                                           textAlign: TextAlign.center,
@@ -279,7 +293,7 @@ class _CardPageState extends State<CardPage>
                                                       onPressed: continueScreen,
                                                       child: Text(
                                                         switch (phase) {
-                                                          DuelPhase.won => 'Continue to contacts',
+                                                          DuelPhase.won => 'View the prize',
                                                           DuelPhase.lost =>
                                                             'Try again',
                                                           _ =>
@@ -359,26 +373,11 @@ class _CardPageState extends State<CardPage>
                                     ),
                                   ),
                                 ),
-                              if (game.playing)
+                              if (phase != DuelPhase.ready)
                                 Positioned(
                                   right: 4,
                                   top: 0,
-                                  child: IconButton(
-                                    tooltip: music
-                                        ? 'Mute music'
-                                        : 'Enable music',
-                                    onPressed: () {
-                                      setState(() => music = !music);
-                                      updateScore();
-                                      arenaFocus.requestFocus();
-                                    },
-                                    icon: Icon(
-                                      music
-                                          ? Icons.volume_up_outlined
-                                          : Icons.volume_off_outlined,
-                                      color: accent,
-                                    ),
-                                  ),
+                                  child: musicButton(),
                                 ),
                             ],
                           ),
@@ -454,7 +453,8 @@ class _CardPageState extends State<CardPage>
 }
 
 class ContactsPage extends StatelessWidget {
-  const ContactsPage({super.key});
+  const ContactsPage({super.key, required this.musicButton});
+  final Widget musicButton;
 
   @override
   Widget build(BuildContext context) {
@@ -467,7 +467,10 @@ class ContactsPage extends StatelessWidget {
       child: Focus(
         autofocus: true,
         child: Scaffold(
-          appBar: AppBar(title: const Text('Contact details')),
+          appBar: AppBar(
+            title: const Text('Contact details'),
+            actions: [musicButton],
+          ),
           body: SafeArea(
             child: Center(
               child: SingleChildScrollView(
