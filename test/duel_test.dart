@@ -4,6 +4,32 @@ import 'package:contact_duel/features/arena/logic/arena_rules.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
+  for (final trueMode in [false, true]) {
+    test('sentinels return to their own thrones (True Mode: $trueMode)', () {
+      final duel = Duel();
+      List<ThroneOccupant> seats() => List.generate(3, duel.occupantOf);
+      const waiting = ThroneOccupant.waiting,
+          fighting = ThroneOccupant.fighting,
+          defeated = ThroneOccupant.defeated;
+      expect(seats(), [waiting, waiting, waiting]);
+      duel.start(trueMode: trueMode);
+      expect(seats(), [fighting, waiting, waiting]);
+      duel.bosses.single.health = 0;
+      duel.step();
+      expect(seats(), [trueMode ? fighting : defeated, fighting, fighting]);
+      duel.bosses.firstWhere((b) => b.id == 2).health = 0;
+      duel.step();
+      expect(seats(), [trueMode ? fighting : defeated, fighting, defeated]);
+      for (final boss in duel.bosses) {
+        boss.health = 0;
+      }
+      duel.step();
+      expect(seats(), [defeated, defeated, defeated]);
+      duel.start();
+      expect(seats(), [fighting, waiting, waiting]);
+    });
+  }
+
   test('one airborne jump, delayed wings impulse and landing recharge', () {
     final g = Duel()
       ..start()

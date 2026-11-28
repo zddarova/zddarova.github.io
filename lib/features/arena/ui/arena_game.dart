@@ -113,20 +113,39 @@ class ArenaGame extends FlameGame {
       canvas.restore();
     }
 
-    // The two waiting opponents can be seen before they enter the arena.
     for (var i = 0; i < 3; i++) {
       final seatX = arenaWidth / 2 + (i - 1) * 42;
       box(Rect.fromLTWH(seatX - 12, 58, 24, 4), 0xff45535a);
-      if (duel.phase.value == DuelPhase.ready ||
-          (duel.phase.value == DuelPhase.solo && i > 0)) {
-        box(
-          Rect.fromLTWH(seatX - 7, 44, 14, 14),
-          Color.lerp(
-            const Color(0xff101c25),
-            Color(bossColors[i]),
-            .6,
-          )!.toARGB32(),
-        );
+      final occupant = duel.occupantOf(i);
+      if (occupant == ThroneOccupant.fighting) continue;
+      final defeated = occupant == ThroneOccupant.defeated;
+      final tint = Color.lerp(
+        const Color(0xff101c25),
+        Color(bossColors[i]),
+        defeated ? .50 : .60,
+      )!.toARGB32();
+      if (defeated) {
+        canvas.save();
+        canvas.translate(seatX, 52);
+        canvas.rotate(i == 2 ? -.13 : .13);
+        box(const Rect.fromLTWH(-7, -5, 14, 10), tint);
+        for (final eyeX in [-3.0, 3.0]) {
+          line(
+            Offset(eyeX - 1.5, -2.5),
+            Offset(eyeX + 1.5, .5),
+            0xff171c18,
+            1.3,
+          );
+          line(
+            Offset(eyeX + 1.5, -2.5),
+            Offset(eyeX - 1.5, .5),
+            0xff171c18,
+            1.3,
+          );
+        }
+        canvas.restore();
+      } else {
+        box(Rect.fromLTWH(seatX - 7, 44, 14, 14), tint);
         eyes(seatX, 51, seatX > duel.x ? -1 : 1, 7);
       }
     }

@@ -5,7 +5,24 @@ import 'package:flutter/foundation.dart';
 import 'package:contact_duel/features/arena/logic/arena_rules.dart';
 import 'package:contact_duel/features/arena/logic/sentinel.dart';
 
+enum ThroneOccupant { waiting, fighting, defeated }
+
 class Duel {
+  ThroneOccupant occupantOf(int id) {
+    if (phase.value == DuelPhase.won) return ThroneOccupant.defeated;
+    for (final sentinel in bosses) {
+      if (sentinel.id == id) {
+        return sentinel.health > 0
+            ? ThroneOccupant.fighting
+            : ThroneOccupant.defeated;
+      }
+    }
+    // The first sentinel leaves the active roster after the normal solo round.
+    return id == 0 && bosses.isNotEmpty
+        ? ThroneOccupant.defeated
+        : ThroneOccupant.waiting;
+  }
+
   int formation = 0;
   bool trueMode = false;
   bool tookDamage = false;
