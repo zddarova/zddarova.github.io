@@ -10,7 +10,7 @@ class MusicButton extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final muted = ref.watch(musicMutedProvider);
     return IconButton(
-      tooltip: muted ? 'Enable music' : 'Mute music',
+      tooltip: muted ? 'Enable music [M]' : 'Mute music [M]',
       onPressed: () {
         ref.read(musicMutedProvider.notifier).toggle();
         onToggle?.call();

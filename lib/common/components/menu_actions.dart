@@ -16,10 +16,17 @@ class MenuActions extends StatelessWidget {
 }
 
 class MenuButton extends StatelessWidget {
-  const MenuButton(this.label, this.onPressed, {super.key});
+  const MenuButton(
+    this.label,
+    this.onPressed, {
+    super.key,
+    this.primary = false,
+  });
+  final bool primary;
   final String label;
   final VoidCallback? onPressed;
   @override
-  Widget build(BuildContext context) =>
-      OutlinedButton(onPressed: onPressed, child: Text(label));
+  Widget build(BuildContext context) => primary
+      ? FilledButton(onPressed: onPressed, child: Text(label))
+      : OutlinedButton(onPressed: onPressed, child: Text(label));
 }

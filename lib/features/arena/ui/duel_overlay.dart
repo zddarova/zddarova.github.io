@@ -36,11 +36,15 @@ class DuelOverlay extends StatelessWidget {
   Widget build(BuildContext context) => LayoutBuilder(
     builder: (context, bounds) {
       final actions = <Widget>[
-        MenuButton(switch (phase) {
-          DuelPhase.won => 'View prize [P]',
-          DuelPhase.lost => 'Try again [R]',
-          _ => 'Start challenge',
-        }, continueScreen),
+        MenuButton(
+          switch (phase) {
+            DuelPhase.won => 'View prize [P]',
+            DuelPhase.lost => 'Try again [R]',
+            _ => 'Start challenge [S]',
+          },
+          continueScreen,
+          primary: true,
+        ),
         if (phase == DuelPhase.ready && viewPrize != null)
           MenuButton('View prize [P]', viewPrize),
         if (phase == DuelPhase.won) ReplayButton(onPressed: replay),

@@ -17,6 +17,7 @@ import 'package:contact_duel/features/contacts/ui/contacts_page.dart';
 import 'package:contact_duel/common/components/music_button.dart';
 
 import 'player_hearts.dart';
+import '../music_controller.dart';
 
 import 'package:contact_duel/common/theme.dart';
 import 'package:contact_duel/features/arena/logic/gamepad_input.dart';
@@ -296,80 +297,101 @@ class _ArenaPageState extends ConsumerState<ArenaPage>
                     const _Tribute(),
                   ],
                 );
-                return Focus(
-                  autofocus: true,
-                  focusNode: arenaFocus,
-                  onFocusChange: (focused) {
-                    if (!focused) game.held.clear();
+                return CallbackShortcuts(
+                  bindings: {
+                    if (phase != DuelPhase.ready)
+                      const SingleActivator(
+                        LogicalKeyboardKey.keyM,
+                        includeRepeats: false,
+                      ): ref
+                          .read(musicMutedProvider.notifier)
+                          .toggle,
+                    if (armed && !game.playing) ...{
+                      if (phase == DuelPhase.ready)
+                        const SingleActivator(
+                          LogicalKeyboardKey.keyS,
+                          includeRepeats: false,
+                        ): continueScreen,
+                      if (phase == DuelPhase.won ||
+                          phase == DuelPhase.ready && prizeUnlocked)
+                        const SingleActivator(
+                          LogicalKeyboardKey.keyP,
+                          includeRepeats: false,
+                        ): openContacts,
+                      if (phase == DuelPhase.lost || phase == DuelPhase.won)
+                        const SingleActivator(
+                          LogicalKeyboardKey.keyR,
+                          includeRepeats: false,
+                        ): phase == DuelPhase.lost
+                            ? continueScreen
+                            : () => game.start(),
+                      if (trueModeUnlocked)
+                        const SingleActivator(
+                          LogicalKeyboardKey.keyT,
+                          includeRepeats: false,
+                        ): startTrueMode,
+                    },
                   },
-                  onKeyEvent: (_, event) {
-                    if (layout.controls == ControlDisplay.gamepad &&
-                        event is KeyDownEvent) {
-                      ref.read(gamepadActiveProvider.notifier).setActive(false);
-                    }
-                    if (!game.playing && event is KeyDownEvent) {
-                      if (event.logicalKey == LogicalKeyboardKey.keyT &&
-                          trueModeUnlocked) {
-                        startTrueMode();
-                      } else if (event.logicalKey == LogicalKeyboardKey.keyR &&
-                          game.phase.value == DuelPhase.won) {
-                        if (armed) game.start();
-                      } else if (game.phase.value == DuelPhase.ready &&
-                          prizeUnlocked &&
-                          event.logicalKey == LogicalKeyboardKey.keyP) {
-                        openContacts();
-                      } else if (game.phase.value == DuelPhase.ready ||
-                          (game.phase.value == DuelPhase.lost &&
-                              event.logicalKey == LogicalKeyboardKey.keyR) ||
-                          (game.phase.value == DuelPhase.won &&
-                              event.logicalKey == LogicalKeyboardKey.keyP)) {
-                        continueScreen();
+                  child: Focus(
+                    autofocus: true,
+                    focusNode: arenaFocus,
+                    onFocusChange: (focused) {
+                      if (!focused) game.held.clear();
+                    },
+                    onKeyEvent: (_, event) {
+                      if (layout.controls == ControlDisplay.gamepad &&
+                          event is KeyDownEvent) {
+                        ref
+                            .read(gamepadActiveProvider.notifier)
+                            .setActive(false);
+                      }
+                      final key = keys[event.logicalKey];
+                      if (key == null || !game.playing) {
+                        return KeyEventResult.ignored;
+                      }
+                      if (event is! KeyRepeatEvent) {
+                        game.input(key, event is KeyDownEvent);
                       }
                       return KeyEventResult.handled;
-                    }
-                    final key = keys[event.logicalKey];
-                    if (key == null || !game.playing) {
-                      return KeyEventResult.ignored;
-                    }
-                    if (event is! KeyRepeatEvent) {
-                      game.input(key, event is KeyDownEvent);
-                    }
-                    return KeyEventResult.handled;
-                  },
-                  child: portrait
-                      ? Padding(
-                          padding: EdgeInsets.all(layout.inset),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.stretch,
-                            children: [
-                              arena,
-                              Expanded(
-                                child: SingleChildScrollView(
-                                  physics:
-                                      game.playing &&
-                                          layout.controls ==
-                                              ControlDisplay.touch
-                                      ? const NeverScrollableScrollPhysics()
-                                      : null,
-                                  child: content,
-                                ),
-                              ),
-                            ],
-                          ),
-                        )
-                      : Align(
-                          alignment:
-                              layout.victoryMenu == VictoryMenuPosition.overlay
-                              ? Alignment.center
-                              : Alignment.topCenter,
-                          child: SingleChildScrollView(
+                    },
+                    child: portrait
+                        ? Padding(
                             padding: EdgeInsets.all(layout.inset),
-                            child: ConstrainedBox(
-                              constraints: const BoxConstraints(maxWidth: 1160),
-                              child: content,
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                arena,
+                                Expanded(
+                                  child: SingleChildScrollView(
+                                    physics:
+                                        game.playing &&
+                                            layout.controls ==
+                                                ControlDisplay.touch
+                                        ? const NeverScrollableScrollPhysics()
+                                        : null,
+                                    child: content,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          )
+                        : Align(
+                            alignment:
+                                layout.victoryMenu ==
+                                    VictoryMenuPosition.overlay
+                                ? Alignment.center
+                                : Alignment.topCenter,
+                            child: SingleChildScrollView(
+                              padding: EdgeInsets.all(layout.inset),
+                              child: ConstrainedBox(
+                                constraints: const BoxConstraints(
+                                  maxWidth: 1160,
+                                ),
+                                child: content,
+                              ),
                             ),
                           ),
-                        ),
+                  ),
                 );
               },
             );

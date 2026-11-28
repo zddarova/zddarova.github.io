@@ -31,7 +31,7 @@ void main() {
         find.text('Jump'),
         size.height > size.width ? findsNothing : findsOneWidget,
       );
-      await tester.tap(find.text('Start challenge'));
+      await tester.tap(find.text('Start challenge [S]'));
       await tester.pump();
       expect(tester.getRect(arena), before);
       final duel = tester

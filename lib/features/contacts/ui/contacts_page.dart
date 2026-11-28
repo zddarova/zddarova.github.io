@@ -6,6 +6,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter/services.dart';
 import 'package:url_launcher/link.dart';
+import 'package:url_launcher/url_launcher.dart';
+
+import '../../arena/music_controller.dart';
+
 import 'package:contact_duel/common/theme.dart';
 import 'package:contact_duel/common/components/music_button.dart';
 import 'package:contact_duel/common/components/replay_buttons.dart';
@@ -20,6 +24,23 @@ class ContactsPage extends ConsumerWidget {
     void trueReplay() => Navigator.of(context).pop(true);
     return CallbackShortcuts(
       bindings: {
+        const SingleActivator(
+          LogicalKeyboardKey.escape,
+          includeRepeats: false,
+        ): () => Navigator.of(context)
+            .pop(),
+        const SingleActivator(LogicalKeyboardKey.keyM, includeRepeats: false):
+            ref.read(musicMutedProvider.notifier).toggle,
+        const SingleActivator(
+          LogicalKeyboardKey.keyL,
+          includeRepeats: false,
+        ): () =>
+            launchUrl(Profile.linkedIn, webOnlyWindowName: '_blank'),
+        const SingleActivator(
+          LogicalKeyboardKey.keyG,
+          includeRepeats: false,
+        ): () =>
+            launchUrl(Profile.github, webOnlyWindowName: '_blank'),
         const SingleActivator(LogicalKeyboardKey.keyR, includeRepeats: false):
             replay,
         if (trueModeUnlocked)
@@ -82,14 +103,20 @@ class ContactsPage extends ConsumerWidget {
                             Link(
                               uri: Profile.linkedIn,
                               target: LinkTarget.blank,
-                              builder: (_, follow) =>
-                                  MenuButton('LinkedIn', follow),
+                              builder: (_, follow) => MenuButton(
+                                'LinkedIn [L]',
+                                follow,
+                                primary: true,
+                              ),
                             ),
                             Link(
                               uri: Profile.github,
                               target: LinkTarget.blank,
-                              builder: (_, follow) =>
-                                  MenuButton('GitHub', follow),
+                              builder: (_, follow) => MenuButton(
+                                'GitHub [G]',
+                                follow,
+                                primary: true,
+                              ),
                             ),
                             ReplayButton(onPressed: replay),
                             if (trueModeUnlocked)

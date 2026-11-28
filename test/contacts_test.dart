@@ -27,9 +27,9 @@ void main() {
     await tester.tap(find.text('View prize [P]'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 400));
-    final enable = find.byTooltip('Enable music');
+    final enable = find.byTooltip('Enable music [M]');
     expect(enable, findsOneWidget);
-    await tester.tap(enable);
+    await tester.sendKeyEvent(LogicalKeyboardKey.keyM);
     await tester.pump();
     expect(
       (await SharedPreferences.getInstance()).getBool('musicMuted'),
@@ -54,15 +54,15 @@ void main() {
     );
     expect(secretHint, findsOneWidget);
     expect(find.text('View prize [P]'), findsNothing);
-    expect(find.text('LinkedIn'), findsNothing);
+    expect(find.text('LinkedIn [L]'), findsNothing);
     await tester.ensureVisible(find.textContaining('TAKE THE CHALLENGE'));
     await tester.pump();
-    final introButton = find.text('Start challenge');
+    final introButton = find.text('Start challenge [S]');
     final introPosition = tester.getCenter(introButton);
     await tester.pump(const Duration(milliseconds: 250));
     expect(tester.getCenter(introButton), introPosition);
     await tester.tap(introButton, warnIfMissed: false);
-    await tester.sendKeyEvent(LogicalKeyboardKey.keyQ);
+    await tester.sendKeyEvent(LogicalKeyboardKey.keyS);
     await tester.pump();
     final widget = tester.widget<GameWidget<ArenaGame>>(
       find.byType(GameWidget<ArenaGame>),
@@ -70,6 +70,8 @@ void main() {
     expect(widget.game!.duel.phase.value, DuelPhase.ready);
     await tester.pump(const Duration(milliseconds: 1100));
     await tester.sendKeyEvent(LogicalKeyboardKey.keyQ);
+    expect(widget.game!.duel.phase.value, DuelPhase.ready);
+    await tester.sendKeyEvent(LogicalKeyboardKey.keyS);
     await tester.pump();
     expect(widget.game!.duel.phase.value, DuelPhase.solo);
     expect(find.byIcon(Icons.favorite), findsNWidgets(5));
@@ -135,7 +137,7 @@ void main() {
     final music = tester.getCenter(
       find.descendant(
         of: find.byType(ContactsPage),
-        matching: find.byTooltip('Mute music'),
+        matching: find.byTooltip('Mute music [M]'),
       ),
     );
     final avatar = tester.getRect(find.byType(CircleAvatar));
@@ -144,11 +146,11 @@ void main() {
     expect(music.dx - back.dx, lessThan(480));
     expect(find.textContaining('Andrii K'), findsOneWidget);
     expect(
-      find.textContaining('Product Engineer, Mobile and Backend'),
+      find.textContaining('Product Engineer\nMobile and Backend'),
       findsOneWidget,
     );
-    expect(find.text('LinkedIn'), findsOneWidget);
-    expect(find.text('GitHub'), findsOneWidget);
+    expect(find.text('LinkedIn [L]'), findsOneWidget);
+    expect(find.text('GitHub [G]'), findsOneWidget);
     expect(
       find.descendant(
         of: find.byType(ContactsPage),
@@ -184,7 +186,7 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 400));
     expect(find.byType(ContactsPage), findsOneWidget);
-    await tester.tap(find.byTooltip('Mute music'));
+    await tester.tap(find.byTooltip('Mute music [M]'));
     await tester.pump();
     expect((await SharedPreferences.getInstance()).getBool('musicMuted'), true);
     await tester.tap(find.byType(BackButton));
