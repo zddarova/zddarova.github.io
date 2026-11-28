@@ -11,6 +11,7 @@ class DuelOverlay extends StatelessWidget {
     super.key,
     required this.phase,
     required this.armed,
+    required this.onIntroFinished,
     required this.showUnlockNotice,
     required this.trueModeUnlocked,
     required this.continueScreen,
@@ -19,6 +20,7 @@ class DuelOverlay extends StatelessWidget {
   });
   final DuelPhase phase;
   final bool armed;
+  final VoidCallback onIntroFinished;
   final bool showUnlockNotice;
   final bool trueModeUnlocked;
   final VoidCallback continueScreen;
@@ -31,7 +33,7 @@ class DuelOverlay extends StatelessWidget {
         onPressed: continueScreen,
         child: Text(switch (phase) {
           DuelPhase.won => 'View prize [P]',
-          DuelPhase.lost => 'Try again',
+          DuelPhase.lost => 'Try again [R]',
           _ => 'Start challenge',
         }),
       ),
@@ -104,10 +106,26 @@ class DuelOverlay extends StatelessWidget {
                 ),
               ],
               const SizedBox(height: 8),
-              ConstrainedBox(
-                constraints: const BoxConstraints(minHeight: 44),
-                child: armed
-                    ? actions.length == 3
+              TweenAnimationBuilder<double>(
+                key: ValueKey(phase),
+                tween: Tween(
+                  begin: phase == DuelPhase.ready ? 0.0 : 1.0,
+                  end: 1.0,
+                ),
+                duration: Duration(
+                  milliseconds: phase == DuelPhase.ready ? 650 : 0,
+                ),
+                curve: Curves.easeOut,
+                onEnd: phase == DuelPhase.ready ? onIntroFinished : null,
+                builder: (_, opacity, child) =>
+                    Opacity(opacity: opacity, child: child),
+                child: ExcludeFocus(
+                  excluding: !armed,
+                  child: ExcludeSemantics(
+                    excluding: !armed,
+                    child: IgnorePointer(
+                      ignoring: !armed,
+                      child: actions.length == 3
                           ? SizedBox(
                               width: 188,
                               child: Column(
@@ -121,8 +139,10 @@ class DuelOverlay extends StatelessWidget {
                               alignment: WrapAlignment.center,
                               spacing: 8,
                               children: actions,
-                            )
-                    : null,
+                            ),
+                    ),
+                  ),
+                ),
               ),
             ],
           ),

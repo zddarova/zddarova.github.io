@@ -32,7 +32,8 @@ class _ArenaPageState extends ConsumerState<ArenaPage>
   late final renderer = ArenaGame(game);
 
   bool get trueModeUnlocked => ref.read(trueModeProvider);
-  bool get armed => ref.read(screenReadyProvider);
+  bool get armed =>
+      game.phase.value != DuelPhase.ready || ref.read(screenReadyProvider);
   void startTrueMode() {
     if (!armed || !trueModeUnlocked || game.playing || contactsOpen) return;
     game.start(trueMode: true);
@@ -94,7 +95,8 @@ class _ArenaPageState extends ConsumerState<ArenaPage>
         }
       } else if (trueModeUnlocked && pressed.contains(3)) {
         startTrueMode();
-      } else if (game.phase.value != DuelPhase.won && pressed.isNotEmpty) {
+      } else if (game.phase.value == DuelPhase.ready && pressed.isNotEmpty ||
+          game.phase.value == DuelPhase.lost && pressed.contains(9)) {
         continueScreen();
       }
     }
@@ -118,10 +120,11 @@ class _ArenaPageState extends ConsumerState<ArenaPage>
 
   @override
   Widget build(BuildContext context) {
-    final armed = ref.watch(screenReadyProvider);
+    final introFinished = ref.watch(screenReadyProvider);
     final showUnlockNotice = ref.watch(unlockNoticeProvider);
     final trueModeUnlocked = ref.watch(trueModeProvider);
     final (:phase, :health) = ref.watch(duelHudProvider);
+    final armed = phase != DuelPhase.ready || introFinished;
     return Scaffold(
       backgroundColor: canvasColor,
       body: SafeArea(
@@ -165,8 +168,13 @@ class _ArenaPageState extends ConsumerState<ArenaPage>
                                     LogicalKeyboardKey.keyR &&
                                 game.phase.value == DuelPhase.won) {
                               if (armed) game.start();
-                            } else if (game.phase.value != DuelPhase.won ||
-                                event.logicalKey == LogicalKeyboardKey.keyP) {
+                            } else if (game.phase.value == DuelPhase.ready ||
+                                (game.phase.value == DuelPhase.lost &&
+                                    event.logicalKey ==
+                                        LogicalKeyboardKey.keyR) ||
+                                (game.phase.value == DuelPhase.won &&
+                                    event.logicalKey ==
+                                        LogicalKeyboardKey.keyP)) {
                               continueScreen();
                             }
                             return KeyEventResult.handled;
@@ -200,6 +208,9 @@ class _ArenaPageState extends ConsumerState<ArenaPage>
                                       DuelOverlay(
                                         phase: phase,
                                         armed: armed,
+                                        onIntroFinished: ref
+                                            .read(screenReadyProvider.notifier)
+                                            .finishIntro,
                                         showUnlockNotice: showUnlockNotice,
                                         trueModeUnlocked: trueModeUnlocked,
                                         continueScreen: continueScreen,

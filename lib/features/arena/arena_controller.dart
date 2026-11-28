@@ -61,23 +61,9 @@ final screenReadyProvider = NotifierProvider.autoDispose<ScreenGate, bool>(
 );
 
 class ScreenGate extends Notifier<bool> {
-  Timer? _timer;
   @override
-  bool build() {
-    ref.onDispose(() => _timer?.cancel());
-    _schedule();
-    return false;
-  }
-
-  void delay() {
-    state = false;
-    _schedule();
-  }
-
-  void _schedule() {
-    _timer?.cancel();
-    _timer = Timer(const Duration(seconds: 1), () => state = true);
-  }
+  bool build() => false;
+  void finishIntro() => state = true;
 }
 
 final unlockNoticeProvider = NotifierProvider<UnlockNotice, bool>(
@@ -108,7 +94,6 @@ final duelProvider = Provider.autoDispose<Duel>((ref) {
       ref.read(unlockNoticeProvider.notifier).show();
       unawaited(ref.read(trueModeProvider.notifier).unlock());
     }
-    if (!game.playing) ref.read(screenReadyProvider.notifier).delay();
   }
 
   game.phase.addListener(onPhaseChanged);

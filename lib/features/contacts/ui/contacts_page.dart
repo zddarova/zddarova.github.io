@@ -28,10 +28,6 @@ class ContactsPage extends ConsumerWidget {
         autofocus: true,
         child: SelectionArea(
           child: Scaffold(
-            appBar: AppBar(
-              title: const Text('Contact details'),
-              actions: [const MusicButton()],
-            ),
             body: SafeArea(
               child: Center(
                 child: SingleChildScrollView(
@@ -40,7 +36,7 @@ class ContactsPage extends ConsumerWidget {
                     constraints: const BoxConstraints(maxWidth: 480),
                     padding: const EdgeInsets.symmetric(
                       horizontal: 28,
-                      vertical: 40,
+                      vertical: 16,
                     ),
                     decoration: const BoxDecoration(
                       color: panel,
@@ -49,6 +45,15 @@ class ContactsPage extends ConsumerWidget {
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
                       children: [
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            const BackButton(),
+                            Text('Contact details', style: caption),
+                            const MusicButton(),
+                          ],
+                        ),
+                        const SizedBox(height: 16),
                         const CircleAvatar(
                           radius: 60,
                           backgroundImage: AssetImage(Profile.avatar),

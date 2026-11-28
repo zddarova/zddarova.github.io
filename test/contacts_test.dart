@@ -23,6 +23,11 @@ void main() {
     expect(find.text('LinkedIn'), findsNothing);
     await tester.ensureVisible(find.textContaining('TAKE THE CHALLENGE'));
     await tester.pump();
+    final introButton = find.text('Start challenge');
+    final introPosition = tester.getCenter(introButton);
+    await tester.pump(const Duration(milliseconds: 250));
+    expect(tester.getCenter(introButton), introPosition);
+    await tester.tap(introButton, warnIfMissed: false);
     await tester.sendKeyEvent(LogicalKeyboardKey.keyQ);
     await tester.pump();
     final widget = tester.widget<GameWidget<ArenaGame>>(
@@ -53,7 +58,7 @@ void main() {
     await tester.sendKeyEvent(LogicalKeyboardKey.keyQ);
     expect(widget.game!.duel.phase.value, DuelPhase.lost);
     await tester.pump(const Duration(seconds: 1));
-    await tester.tap(find.text('Try again'));
+    await tester.tap(find.text('Try again [R]'));
     await tester.pump();
     expect(widget.game!.duel.phase.value, DuelPhase.solo);
     widget.game!.duel.phase.value = DuelPhase.won;
@@ -63,7 +68,7 @@ void main() {
     expect(find.text('Challenge passed'), findsOneWidget);
     expect(find.text('True Mode unlocked'), findsOneWidget);
     expect(secretHint, findsNothing);
-    expect(find.text('View prize [P]'), findsNothing);
+    expect(find.text('View prize [P]'), findsOneWidget);
     await tester.sendKeyEvent(LogicalKeyboardKey.keyQ);
     expect(find.text('Contact details'), findsNothing);
     await tester.pump(const Duration(milliseconds: 600));
@@ -84,6 +89,17 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 400));
     expect(find.text('Contact details'), findsOneWidget);
+    final back = tester.getCenter(find.byType(BackButton));
+    final music = tester.getCenter(
+      find.descendant(
+        of: find.byType(ContactsPage),
+        matching: find.byTooltip('Mute music'),
+      ),
+    );
+    final avatar = tester.getRect(find.byType(CircleAvatar));
+    expect(music.dy, closeTo(back.dy, 1));
+    expect(avatar.top - back.dy, inInclusiveRange(0, 75));
+    expect(music.dx - back.dx, lessThan(480));
     expect(find.textContaining('Andrii K'), findsOneWidget);
     expect(
       find.textContaining('Lead Product Engineer (Mobile & Backend)'),
