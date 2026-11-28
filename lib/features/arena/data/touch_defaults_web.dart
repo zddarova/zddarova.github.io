@@ -8,12 +8,6 @@ void Function() suppressTouchDefaults(
   bool Function(double, double) hitsControl,
 ) {
   final listener = ((web.TouchEvent event) {
-    final target = event.target;
-    if (target != null &&
-        target.isA<web.Element>() &&
-        (target as web.Element).closest('[data-arena-haptic]') != null) {
-      return;
-    }
     for (var i = 0; i < event.changedTouches.length; i++) {
       final touch = event.changedTouches.item(i);
       if (touch != null &&
