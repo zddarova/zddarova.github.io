@@ -479,7 +479,7 @@ class _Tribute extends StatelessWidget {
       TextSpan(
         children: [
           const TextSpan(
-            text: 'This mini-game is a tribute to my favorite game - ',
+            text: 'This mini-game is a tribute to my favorite game, ',
           ),
           WidgetSpan(
             alignment: PlaceholderAlignment.baseline,
@@ -503,6 +503,7 @@ class _Tribute extends StatelessWidget {
               ),
             ),
           ),
+          const TextSpan(text: '.'),
         ],
       ),
       style: style,
