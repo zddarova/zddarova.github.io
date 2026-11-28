@@ -23,7 +23,6 @@ class HapticsController {
 
   final HapticsMode mode;
 
-  void press() => _play(const [12]);
   void enemyHit() => _play(const [28]);
   void playerHit() => _play(const [55]);
   void victory() => _play(const [28, 55, 65]);

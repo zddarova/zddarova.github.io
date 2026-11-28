@@ -19,6 +19,9 @@ void main() => runApp(
           brightness: Brightness.dark,
         ).copyWith(primary: accent, onPrimary: canvasColor),
         appBarTheme: const AppBarTheme(backgroundColor: canvasColor),
+        iconButtonTheme: const IconButtonThemeData(
+          style: ButtonStyle(enableFeedback: false),
+        ),
         filledButtonTheme: FilledButtonThemeData(style: buttonStyle),
         outlinedButtonTheme: OutlinedButtonThemeData(style: buttonStyle),
       ),

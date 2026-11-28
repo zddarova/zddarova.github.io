@@ -11,6 +11,7 @@ const display = TextStyle(
 );
 const caption = TextStyle(color: muted, fontSize: 13, letterSpacing: .5);
 final buttonStyle = ButtonStyle(
+  enableFeedback: false,
   shape: const WidgetStatePropertyAll(RoundedRectangleBorder()),
   padding: const WidgetStatePropertyAll(
     EdgeInsets.symmetric(horizontal: 22, vertical: 16),

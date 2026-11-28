@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:contact_duel/common/haptics/haptics.dart';
 
 class MenuActions extends StatelessWidget {
   const MenuActions({super.key, required this.children});
@@ -28,9 +27,8 @@ class MenuButton extends StatelessWidget {
   final VoidCallback? onPressed;
   @override
   Widget build(BuildContext context) {
-    final button = primary
+    return primary
         ? FilledButton(onPressed: onPressed, child: Text(label))
         : OutlinedButton(onPressed: onPressed, child: Text(label));
-    return onPressed == null ? button : HapticSurface(button);
   }
 }

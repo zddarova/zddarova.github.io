@@ -5,7 +5,6 @@ import '../data/profile.dart';
 import 'package:contact_duel/common/components/menu_actions.dart';
 
 import 'package:flutter/material.dart';
-import 'package:contact_duel/common/haptics/haptics.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter/services.dart';
 import 'package:url_launcher/link.dart';
@@ -76,12 +75,10 @@ class ContactsPage extends ConsumerWidget {
                         Row(
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
-                            HapticSurface(
-                              IconButton(
-                                tooltip: 'Back',
-                                onPressed: back,
-                                icon: PixelIcon.back.build(),
-                              ),
+                            IconButton(
+                              tooltip: 'Back',
+                              onPressed: back,
+                              icon: PixelIcon.back.build(),
                             ),
                             const MusicButton(),
                           ],

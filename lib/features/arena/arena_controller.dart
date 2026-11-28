@@ -4,7 +4,7 @@ import 'logic/arena_rules.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
-import 'package:contact_duel/common/haptics/haptics.dart';
+import 'package:contact_duel/common/haptics/haptics_controller.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:contact_duel/features/arena/data/progress_store.dart';
 

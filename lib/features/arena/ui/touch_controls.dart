@@ -1,31 +1,21 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:contact_duel/common/theme.dart';
 
 import 'package:flutter/gestures.dart';
 
 import '../logic/arena_rules.dart';
-
-import 'package:contact_duel/common/haptics/haptics.dart';
-
 import '../data/touch_defaults_stub.dart'
     if (dart.library.js_interop) '../data/touch_defaults_web.dart';
 
-class TouchControls extends ConsumerStatefulWidget {
-  const TouchControls({
-    super.key,
-    required this.size,
-    required this.input,
-    required this.active,
-  });
-  final bool active;
+class TouchControls extends StatefulWidget {
+  const TouchControls({super.key, required this.size, required this.input});
   final double size;
   final void Function(Control, bool) input;
   @override
-  ConsumerState<TouchControls> createState() => _TouchControlsState();
+  State<TouchControls> createState() => _TouchControlsState();
 }
 
-class _TouchControlsState extends ConsumerState<TouchControls> {
+class _TouchControlsState extends State<TouchControls> {
   late final VoidCallback restoreTouchDefaults;
   @override
   void initState() {
@@ -44,7 +34,7 @@ class _TouchControlsState extends ConsumerState<TouchControls> {
 
   final held = <int, Control>{};
 
-  void change(int pointer, Control? next, {bool touch = false}) {
+  void change(int pointer, Control? next) {
     final previous = held[pointer];
     if (previous == next) return;
     held.remove(pointer);
@@ -52,12 +42,8 @@ class _TouchControlsState extends ConsumerState<TouchControls> {
       widget.input(previous, false);
     }
     if (next != null) {
-      final newlyPressed = !held.containsValue(next);
+      if (!held.containsValue(next)) widget.input(next, true);
       held[pointer] = next;
-      if (newlyPressed) {
-        widget.input(next, true);
-        if (widget.active && touch) ref.read(hapticsControllerProvider).press();
-      }
     }
     setState(() {});
   }
@@ -125,9 +111,7 @@ class _TouchControlsState extends ConsumerState<TouchControls> {
     }
 
     Widget action(Control control, String label) => Listener(
-      behavior: HitTestBehavior.opaque,
-      onPointerDown: (e) =>
-          change(e.pointer, control, touch: e.kind == PointerDeviceKind.touch),
+      onPointerDown: (e) => change(e.pointer, control),
       onPointerUp: (e) => change(e.pointer, null),
       onPointerCancel: (e) => change(e.pointer, null),
       child: key(control, label),
@@ -148,16 +132,8 @@ class _TouchControlsState extends ConsumerState<TouchControls> {
       children: [
         Listener(
           behavior: HitTestBehavior.opaque,
-          onPointerDown: (e) => change(
-            e.pointer,
-            direction(e.localPosition),
-            touch: e.kind == PointerDeviceKind.touch,
-          ),
-          onPointerMove: (e) => change(
-            e.pointer,
-            direction(e.localPosition),
-            touch: e.kind == PointerDeviceKind.touch,
-          ),
+          onPointerDown: (e) => change(e.pointer, direction(e.localPosition)),
+          onPointerMove: (e) => change(e.pointer, direction(e.localPosition)),
           onPointerUp: (e) => change(e.pointer, null),
           onPointerCancel: (e) => change(e.pointer, null),
           child: Row(
