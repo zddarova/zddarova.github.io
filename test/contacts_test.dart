@@ -34,7 +34,7 @@ void main() {
       find.byType(GameWidget<ArenaGame>),
     );
     expect(widget.game!.duel.phase.value, DuelPhase.ready);
-    await tester.pump(const Duration(seconds: 1));
+    await tester.pump(const Duration(milliseconds: 1100));
     await tester.sendKeyEvent(LogicalKeyboardKey.keyQ);
     await tester.pump();
     expect(widget.game!.duel.phase.value, DuelPhase.solo);
@@ -43,7 +43,9 @@ void main() {
     await tester.pump();
     expect(find.byIcon(Icons.favorite), findsNWidgets(4));
     widget.game!.duel.phase.value = DuelPhase.won;
-    await tester.pump(const Duration(seconds: 1));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 1100));
+    await tester.pump();
     expect(find.text('True Mode [T]'), findsNothing);
     expect(secretHint, findsOneWidget);
     expect(
@@ -57,7 +59,8 @@ void main() {
     await tester.pump();
     await tester.sendKeyEvent(LogicalKeyboardKey.keyQ);
     expect(widget.game!.duel.phase.value, DuelPhase.lost);
-    await tester.pump(const Duration(seconds: 1));
+    await tester.pump(const Duration(milliseconds: 1100));
+    await tester.pump();
     await tester.tap(find.text('Try again [R]'));
     await tester.pump();
     expect(widget.game!.duel.phase.value, DuelPhase.solo);
@@ -71,7 +74,7 @@ void main() {
     expect(find.text('View prize [P]'), findsOneWidget);
     await tester.sendKeyEvent(LogicalKeyboardKey.keyQ);
     expect(find.text('Contact details'), findsNothing);
-    await tester.pump(const Duration(milliseconds: 600));
+    await tester.pump(const Duration(milliseconds: 700));
     await tester.sendKeyEvent(LogicalKeyboardKey.keyZ);
     await tester.pump();
     final prize = find.text('View prize [P]');
@@ -120,7 +123,9 @@ void main() {
     expect(widget.game!.duel.phase.value, DuelPhase.solo);
     expect(widget.game!.duel.lives, 5);
     widget.game!.duel.phase.value = DuelPhase.won;
-    await tester.pump(const Duration(seconds: 1));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 1100));
+    await tester.pump();
     expect(find.text('True Mode unlocked'), findsNothing);
     await tester.tap(find.text('Play again [R]'));
     await tester.pump();
@@ -133,7 +138,7 @@ void main() {
     await tester.pumpWidget(
       const ProviderScope(child: MaterialApp(home: ArenaPage())),
     );
-    await tester.pump(const Duration(seconds: 1));
+    await tester.pump(const Duration(milliseconds: 1100));
     expect(find.text('True Mode [T]'), findsOneWidget);
     await tester.sendKeyEvent(LogicalKeyboardKey.keyT);
     final replay = tester

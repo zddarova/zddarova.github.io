@@ -23,9 +23,14 @@ void main() {
       await tester.pumpWidget(
         const ProviderScope(child: MaterialApp(home: ArenaPage())),
       );
-      await tester.pump(const Duration(seconds: 1));
+      await tester.pump(const Duration(milliseconds: 1100));
+      await tester.pump();
+      final arena = find.byType(GameWidget<ArenaGame>);
+      final before = tester.getRect(arena);
+      expect(find.text('Jump'), findsOneWidget);
       await tester.tap(find.text('Start challenge'));
       await tester.pump();
+      expect(tester.getRect(arena), before);
       final duel = tester
           .widget<GameWidget<ArenaGame>>(find.byType(GameWidget<ArenaGame>))
           .game!
@@ -46,6 +51,11 @@ void main() {
       await move.cancel();
       expect(duel.held, isEmpty);
       duel.phase.value = DuelPhase.won;
+      await tester.pump();
+      expect(tester.getRect(arena), before);
+      await tester.tap(find.text('Play again [R]'), warnIfMissed: false);
+      expect(duel.phase.value, DuelPhase.won);
+      await tester.pump(const Duration(milliseconds: 1100));
       await tester.pump();
       final view = Offset.zero & size;
       for (final text in [

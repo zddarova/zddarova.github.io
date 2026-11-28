@@ -1,84 +1,128 @@
 import 'dart:async';
-import 'dart:js_interop';
 
+import 'package:audioplayers/audioplayers.dart';
+import 'package:flutter/foundation.dart';
 import 'package:web/web.dart' as web;
 
-typedef _Voice = ({web.AudioBufferSourceNode source, web.GainNode gain});
-
 class ArenaScore {
-  final _context = web.AudioContext();
-  late final _output = _context.createGain()..connect(_context.destination);
-  final _buffers = <String, Future<web.AudioBuffer>>{};
-  final _voices = <_Voice>{};
+  ArenaScore() {
+    _subscriptions.addAll([
+      web.document.onVisibilityChange.listen((_) => _updateVisibility()),
+      const web.EventStreamProvider<web.Event>('pagehide')
+          .forTarget(web.window)
+          .listen((_) => _setVisible(false)),
+      const web.EventStreamProvider<web.Event>('pageshow')
+          .forTarget(web.window)
+          .listen((_) => _updateVisibility()),
+      const web.EventStreamProvider<web.Event>('blur')
+          .forTarget(web.window)
+          .listen((_) => _setVisible(false)),
+      const web.EventStreamProvider<web.Event>('focus')
+          .forTarget(web.window)
+          .listen((_) => _updateVisibility()),
+    ]);
+  }
+  final _subscriptions = <StreamSubscription<web.Event>>[];
+  final _mix = <AudioPlayer, double>{};
+  bool _visible = !web.document.hidden;
+  bool _muted = false;
   int _generation = 0;
-  double? _origin;
+  Timer? _fade;
 
-  Future<web.AudioBuffer> _load(String name) async {
-    final response = await web.window.fetch('audio/$name.mp3'.toJS).toDart;
-    if (!response.ok) throw StateError('Could not load $name');
-    return _context.decodeAudioData(await response.arrayBuffer().toDart).toDart;
+  void _updateVisibility() =>
+      _setVisible(!web.document.hidden && web.document.hasFocus());
+  void _setVisible(bool visible) {
+    if (_visible == visible) return;
+    _visible = visible;
+    for (final player in _mix.keys) {
+      _run(visible ? player.resume() : player.pause());
+    }
+  }
+
+  void _run(Future<void> operation) {
+    unawaited(
+      operation.catchError((Object error) {
+        debugPrint('Score: $error');
+      }),
+    );
   }
 
   void start() {
-    _stop();
-    unawaited(_play('pulse', ++_generation));
+    _clear();
+    _run(_play('pulse', ++_generation));
   }
 
-  void enterPair({required bool trueMode}) {
-    unawaited(_play(trueMode ? 'trio' : 'duet', ++_generation));
-  }
+  void enterPair({required bool trueMode}) =>
+      _run(_play(trueMode ? 'trio' : 'duet', ++_generation));
 
-  Future<void> _play(String name, int generation) async {
+  Future<void> _play(String track, int generation) async {
+    final player = AudioPlayer();
+    bool adopted = false;
     try {
-      final resume = _context.resume().toDart;
-      final buffer = await _buffers.putIfAbsent(name, () => _load(name));
-      await resume;
+      await player.setReleaseMode(ReleaseMode.loop);
+      await player.setSource(
+        UrlSource(Uri.base.resolve('audio/$track.mp3').toString()),
+      );
       if (generation != _generation) return;
-      final start = _context.currentTime + .02;
-      final source = _context.createBufferSource()
-        ..buffer = buffer
-        ..loop = true;
-      final gain = _context.createGain()..connect(_output);
-      source.connect(gain);
-      // Both premixes contain the same pulse. Linear ramps preserve its level.
-      const fade = .65;
-      gain.gain.setValueAtTime(_voices.isEmpty ? 1 : 0, start);
-      gain.gain.linearRampToValueAtTime(1, start + fade);
-      for (final old in _voices) {
-        old.gain.gain.setValueAtTime(1, start);
-        old.gain.gain.linearRampToValueAtTime(0, start + fade);
-        old.source.stop(start + fade);
+      final previous = _mix.keys.firstOrNull;
+      if (previous != null) {
+        final position = await previous.getCurrentPosition();
+        if (position != null && position > Duration.zero) {
+          await player.seek(position);
+        }
       }
-      final voice = (source: source, gain: gain);
-      _voices.add(voice);
-      source.onended = ((web.Event _) {
-        _voices.remove(voice);
-        source.disconnect();
-        gain.disconnect();
-      }).toJS;
-      _origin ??= start;
-      source.start(start, (start - _origin!) % buffer.duration);
-    } catch (_) {
-      _buffers.remove(name);
+      if (generation != _generation) return;
+      _mix[player] = previous == null ? 1 : 0;
+      adopted = true;
+      await _volume(player);
+      if (generation != _generation) return;
+      if (_visible) await player.resume();
+      if (generation != _generation) return;
+      if (!_visible) await player.pause();
+      if (previous == null || generation != _generation) return;
+      int step = 0;
+      _fade = Timer.periodic(const Duration(milliseconds: 25), (timer) {
+        if (!_visible) return;
+        final progress = ++step / 26;
+        _mix[previous] = 1 - progress;
+        _mix[player] = progress;
+        _run(_volume(previous));
+        _run(_volume(player));
+        if (step == 26) {
+          timer.cancel();
+          _mix.remove(previous);
+          _run(previous.dispose());
+        }
+      });
+    } finally {
+      if (!adopted) {
+        await player.dispose();
+      }
     }
   }
 
-  void _stop() {
-    for (final voice in _voices) {
-      voice.source.stop();
-      voice.gain.disconnect();
+  Future<void> _volume(AudioPlayer p) =>
+      p.setVolume(_muted ? 0 : .48 * _mix[p]!);
+  void setMuted(bool muted) {
+    _muted = muted;
+    for (final p in _mix.keys) {
+      _run(_volume(p));
     }
-    _voices.clear();
-    _origin = null;
   }
 
-  ArenaScore() {
-    setMuted(false);
+  void _clear() {
+    _fade?.cancel();
+    for (final p in _mix.keys) {
+      _run(p.dispose());
+    }
+    _mix.clear();
   }
-  void setMuted(bool muted) => _output.gain.value = muted ? 0 : .48;
+
   void dispose() {
     _generation++;
-    _stop();
-    _context.close();
+    _clear();
+    for (final subscription in _subscriptions) {
+      unawaited(subscription.cancel());
+    }
   }
 }

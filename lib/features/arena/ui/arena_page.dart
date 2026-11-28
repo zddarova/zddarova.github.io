@@ -32,8 +32,7 @@ class _ArenaPageState extends ConsumerState<ArenaPage>
   late final renderer = ArenaGame(game);
 
   bool get trueModeUnlocked => ref.read(trueModeProvider);
-  bool get armed =>
-      game.phase.value != DuelPhase.ready || ref.read(screenReadyProvider);
+  bool get armed => ref.read(screenReadyProvider);
   void startTrueMode() {
     if (!armed || !trueModeUnlocked || game.playing || contactsOpen) return;
     game.start(trueMode: true);
@@ -120,11 +119,10 @@ class _ArenaPageState extends ConsumerState<ArenaPage>
 
   @override
   Widget build(BuildContext context) {
-    final introFinished = ref.watch(screenReadyProvider);
+    final armed = ref.watch(screenReadyProvider);
     final showUnlockNotice = ref.watch(unlockNoticeProvider);
     final trueModeUnlocked = ref.watch(trueModeProvider);
     final (:phase, :health) = ref.watch(duelHudProvider);
-    final armed = phase != DuelPhase.ready || introFinished;
     return Scaffold(
       backgroundColor: canvasColor,
       body: SafeArea(
@@ -140,14 +138,15 @@ class _ArenaPageState extends ConsumerState<ArenaPage>
                   )),
                 );
                 final detached =
+                    phase == DuelPhase.won &&
                     layout.victoryMenu != VictoryMenuPosition.overlay;
                 final menu = DuelOverlay(
                   detached: detached,
                   phase: phase,
                   armed: armed,
-                  onIntroFinished: ref
+                  onFadeFinished: ref
                       .read(screenReadyProvider.notifier)
-                      .finishIntro,
+                      .finishFade,
                   showUnlockNotice: showUnlockNotice,
                   trueModeUnlocked: trueModeUnlocked,
                   continueScreen: continueScreen,
@@ -195,12 +194,28 @@ class _ArenaPageState extends ConsumerState<ArenaPage>
                     ),
                   ),
                 );
-                return Center(
+                final touch = IgnorePointer(
+                  ignoring: !game.playing,
+                  child: TouchControls(
+                    input: game.input,
+                    size: layout.touchKeySize,
+                  ),
+                );
+                return Align(
+                  alignment: layout.arenaTop == null
+                      ? Alignment.center
+                      : Alignment.topCenter,
                   child: SingleChildScrollView(
-                    physics: layout.controls == ControlDisplay.touch
+                    physics:
+                        game.playing && layout.controls == ControlDisplay.touch
                         ? const NeverScrollableScrollPhysics()
                         : null,
-                    padding: EdgeInsets.all(layout.inset),
+                    padding: EdgeInsets.fromLTRB(
+                      layout.inset,
+                      layout.inset + (layout.arenaTop ?? 0),
+                      layout.inset,
+                      layout.inset,
+                    ),
                     child: ConstrainedBox(
                       constraints: const BoxConstraints(maxWidth: 1160),
                       child: Focus(
@@ -250,10 +265,25 @@ class _ArenaPageState extends ConsumerState<ArenaPage>
                             if (layout.victoryMenu ==
                                 VictoryMenuPosition.beside)
                               Row(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                mainAxisAlignment:
+                                    MainAxisAlignment.spaceBetween,
                                 children: [
-                                  Expanded(child: arena),
-                                  const SizedBox(width: 12),
-                                  Flexible(child: Center(child: menu)),
+                                  SizedBox(
+                                    width: layout.arenaMaxWidth,
+                                    child: arena,
+                                  ),
+                                  SizedBox(
+                                    width:
+                                        (viewport.maxWidth - 2 * layout.inset) *
+                                        .48,
+                                    child: detached
+                                        ? menu
+                                        : layout.controls ==
+                                              ControlDisplay.touch
+                                        ? touch
+                                        : const SizedBox.shrink(),
+                                  ),
                                 ],
                               )
                             else ...[
@@ -268,12 +298,11 @@ class _ArenaPageState extends ConsumerState<ArenaPage>
                                     layout.controls == ControlDisplay.gamepad,
                               ),
                             ],
-                            if (layout.controls == ControlDisplay.touch) ...[
+                            if (layout.controls == ControlDisplay.touch &&
+                                layout.victoryMenu ==
+                                    VictoryMenuPosition.overlay) ...[
                               SizedBox(height: layout.controlGap),
-                              TouchControls(
-                                input: game.input,
-                                size: layout.touchKeySize,
-                              ),
+                              touch,
                             ],
                           ],
                         ),

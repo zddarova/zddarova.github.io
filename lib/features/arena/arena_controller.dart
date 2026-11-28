@@ -63,7 +63,8 @@ final screenReadyProvider = NotifierProvider.autoDispose<ScreenGate, bool>(
 class ScreenGate extends Notifier<bool> {
   @override
   bool build() => false;
-  void finishIntro() => state = true;
+  void reset() => state = false;
+  void finishFade() => state = true;
 }
 
 final unlockNoticeProvider = NotifierProvider<UnlockNotice, bool>(
@@ -80,6 +81,7 @@ class UnlockNotice extends Notifier<bool> {
 final duelProvider = Provider.autoDispose<Duel>((ref) {
   final game = Duel();
   void onPhaseChanged() {
+    if (!game.playing) ref.read(screenReadyProvider.notifier).reset();
     if (game.phase.value == DuelPhase.solo) {
       ref.read(unlockNoticeProvider.notifier).clear();
       ref.read(scoreProvider).start();
