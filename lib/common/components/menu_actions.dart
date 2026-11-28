@@ -31,6 +31,6 @@ class MenuButton extends StatelessWidget {
     final button = primary
         ? FilledButton(onPressed: onPressed, child: Text(label))
         : OutlinedButton(onPressed: onPressed, child: Text(label));
-    return onPressed == null ? button : hapticSurface(button);
+    return onPressed == null ? button : HapticSurface(button);
   }
 }

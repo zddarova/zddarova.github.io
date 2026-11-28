@@ -71,9 +71,10 @@ class UnlockNotice extends Notifier<bool> {
 
 final duelProvider = Provider.autoDispose<Duel>((ref) {
   ref.read(musicMutedProvider);
+  final haptics = ref.watch(hapticsControllerProvider);
   final game = Duel(
-    onEnemyHit: enemyHitFeedback,
-    onPlayerHit: playerHitFeedback,
+    onEnemyHit: haptics.enemyHit,
+    onPlayerHit: haptics.playerHit,
   );
   void onPhaseChanged() {
     if (!game.playing) ref.read(screenReadyProvider.notifier).reset();
@@ -85,9 +86,9 @@ final duelProvider = Provider.autoDispose<Duel>((ref) {
     if (game.phase.value == DuelPhase.pair) {
       ref.read(scoreProvider).enterPair();
     }
-    if (game.phase.value == DuelPhase.lost) defeatFeedback();
+    if (game.phase.value == DuelPhase.lost) haptics.defeat();
     if (game.phase.value == DuelPhase.won) {
-      victoryFeedback();
+      haptics.victory();
       unawaited(ref.read(prizeProvider.notifier).unlock());
     }
     if (game.phase.value == DuelPhase.won &&

@@ -76,7 +76,7 @@ class ContactsPage extends ConsumerWidget {
                         Row(
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
-                            hapticSurface(
+                            HapticSurface(
                               IconButton(
                                 tooltip: 'Back',
                                 onPressed: back,

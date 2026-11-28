@@ -1,7 +1,7 @@
 import 'package:flutter/widgets.dart';
 
-Widget hapticSurface(Widget child) => child;
-void enemyHitFeedback() {}
-void playerHitFeedback() {}
-void victoryFeedback() {}
-void defeatFeedback() {}
+const canVibrate = false;
+const canUseSwitch = false;
+Widget switchSurface(Widget child) => child;
+void vibrate(List<int> pattern) {}
+void trySwitchTick() {}

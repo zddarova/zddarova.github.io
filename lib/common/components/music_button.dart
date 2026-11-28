@@ -12,7 +12,7 @@ class MusicButton extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final muted = ref.watch(musicMutedProvider);
-    return hapticSurface(
+    return HapticSurface(
       IconButton(
         tooltip: muted ? 'Enable music [M]' : 'Mute music [M]',
         onPressed: () {

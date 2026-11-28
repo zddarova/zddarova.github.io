@@ -121,7 +121,7 @@ class _TouchControlsState extends State<TouchControls> {
 
     Widget surface(Control control, [String? label]) {
       final button = key(control, label);
-      return widget.active ? hapticSurface(button) : button;
+      return widget.active ? HapticSurface(button) : button;
     }
 
     Widget action(Control control, String label) => Listener(

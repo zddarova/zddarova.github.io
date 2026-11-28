@@ -1,40 +1,49 @@
 import 'dart:js_interop';
-import 'dart:ui' show PointerDeviceKind;
 import 'dart:js_interop_unsafe';
 
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 import 'package:web/web.dart' as web;
 
-final _canVibrate = web.window.navigator
+final canVibrate = web.window.navigator
     .getProperty<JSAny?>('vibrate'.toJS)
     .typeofEquals('function');
-final _useSwitch =
-    !_canVibrate &&
+final canUseSwitch =
     web.window.navigator.maxTouchPoints > 0 &&
     web.HTMLInputElement().has('switch');
 
-void enemyHitFeedback() => _vibrate(28.toJS);
-void playerHitFeedback() => _vibrate(55.toJS);
-void victoryFeedback() => _vibrate([28.toJS, 55.toJS, 65.toJS].toJS);
-void defeatFeedback() => _vibrate([85.toJS, 60.toJS, 35.toJS].toJS);
+void vibrate(List<int> pattern) {
+  if (web.document.hidden) return;
+  web.window.navigator.vibrate(
+    pattern.length == 1
+        ? pattern.first.toJS
+        : pattern.map((value) => value.toJS).toList().toJS,
+  );
+}
 
-void _vibrate(JSAny pattern) {
-  if (_canVibrate && !web.document.hidden) {
-    web.window.navigator.vibrate(pattern);
+web.HTMLInputElement _switch() => web.HTMLInputElement()
+  ..type = 'checkbox'
+  ..setAttribute('switch', '')
+  ..tabIndex = -1;
+
+void trySwitchTick() {
+  if (web.document.hidden) return;
+  // A combat event has no direct tap. Older WebKit may honor this request;
+  // newer versions can silently ignore it. Never synthesize a pulse train.
+  final label = web.HTMLLabelElement()
+    ..setAttribute('aria-hidden', 'true')
+    ..style.cssText =
+        'position:fixed;left:-100px;opacity:0;pointer-events:none;'
+    ..append(_switch());
+  web.document.body?.append(label);
+  try {
+    label.click();
+  } finally {
+    label.remove();
   }
 }
 
-Widget hapticSurface(Widget child) {
-  if (_canVibrate) {
-    return Listener(
-      onPointerDown: (event) {
-        if (event.kind == PointerDeviceKind.touch) _vibrate(12.toJS);
-      },
-      child: child,
-    );
-  }
-  if (!_useSwitch) return child;
+Widget switchSurface(Widget child) {
   return Stack(
     fit: StackFit.passthrough,
     children: [
@@ -55,10 +64,7 @@ Widget hapticSurface(Widget child) {
                   'touch-action:none;user-select:none;-webkit-user-select:none;'
                   '-webkit-touch-callout:none;';
             label.append(
-              web.HTMLInputElement()
-                ..type = 'checkbox'
-                ..setAttribute('switch', '')
-                ..tabIndex = -1
+              _switch()
                 ..style.cssText = 'position:absolute;pointer-events:none;',
             );
           },

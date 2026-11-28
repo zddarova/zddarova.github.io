@@ -235,7 +235,7 @@ class _ArenaPageState extends ConsumerState<ArenaPage>
                               children: [
                                 MusicButton(onToggle: arenaFocus.requestFocus),
                                 if (game.playing)
-                                  hapticSurface(
+                                  HapticSurface(
                                     IconButton(
                                       tooltip:
                                           'Exit to main menu [Esc / Enter]',
