@@ -1,6 +1,6 @@
 class ArenaScore {
-  void start() {}
-  void enterPair({required bool trueMode}) {}
+  void start({bool trueMode = false}) {}
+  void enterPair() {}
   void setMuted(bool muted) {}
   void dispose() {}
 }

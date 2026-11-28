@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:contact_duel/features/arena/ui/arena_page.dart';
+import 'package:contact_duel/features/arena/music_controller.dart';
 import 'package:contact_duel/features/contacts/ui/contacts_page.dart';
 import 'package:contact_duel/features/arena/ui/arena_game.dart';
 import 'package:contact_duel/features/arena/logic/arena_rules.dart';
@@ -10,6 +11,38 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter/services.dart';
 
 void main() {
+  testWidgets('Saved mute and regular victory survive a fresh session', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({
+      'musicMuted': true,
+      'prizeUnlocked': true,
+    });
+    await tester.pumpWidget(
+      const ProviderScope(child: MaterialApp(home: ArenaPage())),
+    );
+    await tester.pump(const Duration(milliseconds: 1100));
+    await tester.pump();
+    expect(find.text('True Mode [T]'), findsNothing);
+    await tester.tap(find.text('View prize [P]'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    final enable = find.byTooltip('Enable music');
+    expect(enable, findsOneWidget);
+    await tester.tap(enable);
+    await tester.pump();
+    expect(
+      (await SharedPreferences.getInstance()).getBool('musicMuted'),
+      false,
+    );
+    await tester.pumpWidget(const SizedBox());
+    final fresh = ProviderContainer();
+    addTearDown(fresh.dispose);
+    fresh.read(musicMutedProvider);
+    await tester.pump();
+    expect(fresh.read(musicMutedProvider), false);
+  });
+
   testWidgets('victory opens the contact page inside the app', (tester) async {
     SharedPreferences.setMockInitialValues({});
     await tester.pumpWidget(
@@ -20,6 +53,7 @@ void main() {
       'Win without taking damage to unlock a secret.',
     );
     expect(secretHint, findsOneWidget);
+    expect(find.text('View prize [P]'), findsNothing);
     expect(find.text('LinkedIn'), findsNothing);
     await tester.ensureVisible(find.textContaining('TAKE THE CHALLENGE'));
     await tester.pump();
@@ -51,6 +85,10 @@ void main() {
     expect(
       (await SharedPreferences.getInstance()).getBool('trueModeUnlocked'),
       isNot(true),
+    );
+    expect(
+      (await SharedPreferences.getInstance()).getBool('prizeUnlocked'),
+      true,
     );
     expect(find.text('True Mode unlocked'), findsNothing);
     await tester.tap(find.text('Play again [R]'));
@@ -91,7 +129,8 @@ void main() {
     await tester.sendKeyEvent(LogicalKeyboardKey.keyP);
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 400));
-    expect(find.text('Contact details'), findsOneWidget);
+    expect(find.byType(ContactsPage), findsOneWidget);
+    expect(find.text('Contact details'), findsNothing);
     final back = tester.getCenter(find.byType(BackButton));
     final music = tester.getCenter(
       find.descendant(
@@ -105,7 +144,7 @@ void main() {
     expect(music.dx - back.dx, lessThan(480));
     expect(find.textContaining('Andrii K'), findsOneWidget);
     expect(
-      find.textContaining('Lead Product Engineer (Mobile & Backend)'),
+      find.textContaining('Product Engineer, Mobile and Backend'),
       findsOneWidget,
     );
     expect(find.text('LinkedIn'), findsOneWidget);
@@ -140,6 +179,17 @@ void main() {
     );
     await tester.pump(const Duration(milliseconds: 1100));
     expect(find.text('True Mode [T]'), findsOneWidget);
+    expect(find.text('View prize [P]'), findsOneWidget);
+    await tester.sendKeyEvent(LogicalKeyboardKey.keyP);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(find.byType(ContactsPage), findsOneWidget);
+    await tester.tap(find.byTooltip('Mute music'));
+    await tester.pump();
+    expect((await SharedPreferences.getInstance()).getBool('musicMuted'), true);
+    await tester.tap(find.byType(BackButton));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
     await tester.sendKeyEvent(LogicalKeyboardKey.keyT);
     final replay = tester
         .widget<GameWidget<ArenaGame>>(find.byType(GameWidget<ArenaGame>))

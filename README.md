@@ -1,4 +1,4 @@
-# Andrii K · Lead Product Engineer (Mobile & Backend)
+# Andrii K · Product Engineer, Mobile and Backend
 
 A Flutter Web calling card with an original square-graphics arena duel. Defeat a single sentinel, then two sentinels together, to open Andrii K’s contact page with LinkedIn and GitHub.
 

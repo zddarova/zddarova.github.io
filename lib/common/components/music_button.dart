@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:contact_duel/common/theme.dart';
-import 'package:contact_duel/features/arena/arena_controller.dart';
+import 'package:contact_duel/features/arena/music_controller.dart';
 
 class MusicButton extends ConsumerWidget {
   const MusicButton({super.key, this.onToggle});

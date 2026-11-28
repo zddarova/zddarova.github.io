@@ -59,6 +59,9 @@ class ArenaPreviewPage extends StatelessWidget {
       trueModeProvider.overrideWithBuild(
         (ref, _) => preview == ArenaPreview.unlock,
       ),
+      prizeProvider.overrideWithBuild(
+        (ref, _) => preview.phase == DuelPhase.won,
+      ),
       unlockNoticeProvider.overrideWithBuild(
         (ref, _) => preview == ArenaPreview.unlock,
       ),

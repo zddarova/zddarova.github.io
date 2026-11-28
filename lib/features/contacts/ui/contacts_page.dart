@@ -1,5 +1,7 @@
 import '../data/profile.dart';
 
+import 'package:contact_duel/common/components/menu_actions.dart';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter/services.dart';
@@ -47,11 +49,7 @@ class ContactsPage extends ConsumerWidget {
                       children: [
                         Row(
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          children: [
-                            const BackButton(),
-                            Text('Contact details', style: caption),
-                            const MusicButton(),
-                          ],
+                          children: [const BackButton(), const MusicButton()],
                         ),
                         const SizedBox(height: 16),
                         const CircleAvatar(
@@ -79,41 +77,28 @@ class ContactsPage extends ConsumerWidget {
                           textAlign: TextAlign.center,
                         ),
                         const SizedBox(height: 30),
-                        Wrap(
-                          spacing: 12,
-                          runSpacing: 8,
-                          alignment: WrapAlignment.center,
+                        MenuActions(
                           children: [
                             Link(
                               uri: Profile.linkedIn,
                               target: LinkTarget.blank,
-                              builder: (_, follow) => FilledButton(
-                                onPressed: follow,
-                                child: const Text('LinkedIn'),
-                              ),
+                              builder: (_, follow) =>
+                                  MenuButton('LinkedIn', follow),
                             ),
                             Link(
                               uri: Profile.github,
                               target: LinkTarget.blank,
-                              builder: (_, follow) => OutlinedButton(
-                                onPressed: follow,
-                                child: const Text('GitHub'),
-                              ),
+                              builder: (_, follow) =>
+                                  MenuButton('GitHub', follow),
                             ),
+                            ReplayButton(onPressed: replay),
+                            if (trueModeUnlocked)
+                              ReplayButton(
+                                trueMode: true,
+                                onPressed: trueReplay,
+                              ),
                           ],
                         ),
-                        const SizedBox(height: 16),
-                        ReplayButton(
-                          compact: true,
-                          trueMode: false,
-                          onPressed: replay,
-                        ),
-                        if (trueModeUnlocked)
-                          ReplayButton(
-                            compact: true,
-                            trueMode: true,
-                            onPressed: trueReplay,
-                          ),
                       ],
                     ),
                   ),

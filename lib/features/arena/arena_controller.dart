@@ -6,14 +6,20 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:contact_duel/features/arena/data/progress_store.dart';
-import 'package:contact_duel/features/arena/data/score.dart';
 
-final progressStoreProvider = Provider((ref) => ProgressStore());
-final trueModeProvider = NotifierProvider<TrueModeUnlock, bool>(
-  TrueModeUnlock.new,
+import 'music_controller.dart';
+
+final trueModeProvider = NotifierProvider<SavedUnlock, bool>(
+  () => SavedUnlock('trueModeUnlocked'),
+);
+final prizeProvider = NotifierProvider<SavedUnlock, bool>(
+  () => SavedUnlock('prizeUnlocked'),
 );
 
-class TrueModeUnlock extends Notifier<bool> {
+class SavedUnlock extends Notifier<bool> {
+  SavedUnlock(this.key);
+  final String key;
+
   @override
   bool build() {
     unawaited(_restore());
@@ -22,10 +28,10 @@ class TrueModeUnlock extends Notifier<bool> {
 
   Future<void> _restore() async {
     try {
-      final unlocked = await ref.read(progressStoreProvider).isUnlocked();
+      final unlocked = await ref.read(progressStoreProvider).read(key);
       if (ref.mounted && unlocked) state = true;
     } catch (error) {
-      debugPrint('Could not load True mode preference: $error');
+      debugPrint('Could not restore $key: $error');
     }
   }
 
@@ -33,26 +39,10 @@ class TrueModeUnlock extends Notifier<bool> {
     if (state) return;
     state = true;
     try {
-      await ref.read(progressStoreProvider).unlock();
+      await ref.read(progressStoreProvider).write(key, true);
     } catch (error) {
-      debugPrint('Could not save True mode preference: $error');
+      debugPrint('Could not save $key: $error');
     }
-  }
-}
-
-final scoreProvider = Provider((ref) {
-  final score = ArenaScore();
-  ref.onDispose(score.dispose);
-  return score;
-});
-final musicMutedProvider = NotifierProvider<MusicMuted, bool>(MusicMuted.new);
-
-class MusicMuted extends Notifier<bool> {
-  @override
-  bool build() => false;
-  void toggle() {
-    state = !state;
-    ref.read(scoreProvider).setMuted(state);
   }
 }
 
@@ -79,15 +69,19 @@ class UnlockNotice extends Notifier<bool> {
 }
 
 final duelProvider = Provider.autoDispose<Duel>((ref) {
+  ref.read(musicMutedProvider);
   final game = Duel();
   void onPhaseChanged() {
     if (!game.playing) ref.read(screenReadyProvider.notifier).reset();
     if (game.phase.value == DuelPhase.solo) {
       ref.read(unlockNoticeProvider.notifier).clear();
-      ref.read(scoreProvider).start();
+      ref.read(scoreProvider).start(trueMode: game.trueMode);
     }
     if (game.phase.value == DuelPhase.pair) {
-      ref.read(scoreProvider).enterPair(trueMode: game.trueMode);
+      ref.read(scoreProvider).enterPair();
+    }
+    if (game.phase.value == DuelPhase.won) {
+      unawaited(ref.read(prizeProvider.notifier).unlock());
     }
     if (game.phase.value == DuelPhase.won &&
         !game.tookDamage &&

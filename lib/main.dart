@@ -11,6 +11,7 @@ void main() => runApp(
       title: 'hollow developer',
       debugShowCheckedModeBanner: false,
       theme: ThemeData(
+        fontFamily: 'Share Tech Mono',
         brightness: Brightness.dark,
         scaffoldBackgroundColor: canvasColor,
         colorScheme: ColorScheme.fromSeed(

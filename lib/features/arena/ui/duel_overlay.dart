@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 
 import '../logic/arena_rules.dart';
 
+import 'package:contact_duel/common/components/menu_actions.dart';
+
 import 'package:contact_duel/common/theme.dart';
 
 import 'package:contact_duel/common/components/replay_buttons.dart';
@@ -18,6 +20,7 @@ class DuelOverlay extends StatelessWidget {
     required this.continueScreen,
     required this.startTrueMode,
     required this.replay,
+    required this.viewPrize,
   });
   final bool detached;
   final DuelPhase phase;
@@ -28,18 +31,18 @@ class DuelOverlay extends StatelessWidget {
   final VoidCallback continueScreen;
   final VoidCallback startTrueMode;
   final VoidCallback replay;
+  final VoidCallback? viewPrize;
   @override
   Widget build(BuildContext context) => LayoutBuilder(
     builder: (context, bounds) {
       final actions = <Widget>[
-        FilledButton(
-          onPressed: continueScreen,
-          child: Text(switch (phase) {
-            DuelPhase.won => 'View prize [P]',
-            DuelPhase.lost => 'Try again [R]',
-            _ => 'Start challenge',
-          }),
-        ),
+        MenuButton(switch (phase) {
+          DuelPhase.won => 'View prize [P]',
+          DuelPhase.lost => 'Try again [R]',
+          _ => 'Start challenge',
+        }, continueScreen),
+        if (phase == DuelPhase.ready && viewPrize != null)
+          MenuButton('View prize [P]', viewPrize),
         if (phase == DuelPhase.won) ReplayButton(onPressed: replay),
         if (trueModeUnlocked)
           ReplayButton(trueMode: true, onPressed: startTrueMode),
@@ -115,21 +118,7 @@ class DuelOverlay extends StatelessWidget {
                 excluding: !armed,
                 child: IgnorePointer(
                   ignoring: !armed,
-                  child: actions.length == 3
-                      ? SizedBox(
-                          width: detached ? 244 : 188,
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.stretch,
-                            mainAxisSize: MainAxisSize.min,
-                            spacing: 8,
-                            children: actions,
-                          ),
-                        )
-                      : Wrap(
-                          alignment: WrapAlignment.center,
-                          spacing: 8,
-                          children: actions,
-                        ),
+                  child: MenuActions(children: actions),
                 ),
               ),
             ),

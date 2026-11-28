@@ -1,6 +1,6 @@
 class Profile {
   static const name = 'Andrii K';
-  static const role = 'Lead Product Engineer (Mobile & Backend)';
+  static const role = 'Product Engineer, Mobile and Backend';
   static const avatar = 'assets/profile.png';
   static final linkedIn = Uri.https(
     'www.linkedin.com',

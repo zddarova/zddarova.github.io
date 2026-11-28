@@ -64,6 +64,7 @@ class _ArenaPageState extends ConsumerState<ArenaPage>
   }
 
   Future<void> openContacts() async {
+    if (contactsOpen || !armed) return;
     contactsOpen = true;
     final replay = await Navigator.of(context).push<bool>(
       MaterialPageRoute<bool>(
@@ -125,6 +126,7 @@ class _ArenaPageState extends ConsumerState<ArenaPage>
     final armed = ref.watch(screenReadyProvider);
     final showUnlockNotice = ref.watch(unlockNoticeProvider);
     final trueModeUnlocked = ref.watch(trueModeProvider);
+    final prizeUnlocked = ref.watch(prizeProvider) || trueModeUnlocked;
     final (:phase, :health) = ref.watch(duelHudProvider);
     return Scaffold(
       backgroundColor: canvasColor,
@@ -162,6 +164,7 @@ class _ArenaPageState extends ConsumerState<ArenaPage>
                   showUnlockNotice: notice ?? showUnlockNotice,
                   trueModeUnlocked: unlocked ?? trueModeUnlocked,
                   continueScreen: continueScreen,
+                  viewPrize: prizeUnlocked ? openContacts : null,
                   startTrueMode: startTrueMode,
                   replay: () {
                     game.start();
@@ -311,6 +314,10 @@ class _ArenaPageState extends ConsumerState<ArenaPage>
                       } else if (event.logicalKey == LogicalKeyboardKey.keyR &&
                           game.phase.value == DuelPhase.won) {
                         if (armed) game.start();
+                      } else if (game.phase.value == DuelPhase.ready &&
+                          prizeUnlocked &&
+                          event.logicalKey == LogicalKeyboardKey.keyP) {
+                        openContacts();
                       } else if (game.phase.value == DuelPhase.ready ||
                           (game.phase.value == DuelPhase.lost &&
                               event.logicalKey == LogicalKeyboardKey.keyR) ||

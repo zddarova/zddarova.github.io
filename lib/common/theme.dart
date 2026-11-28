@@ -5,7 +5,7 @@ const panel = Color(0xff222720);
 const accent = Color(0xffe4bd69);
 const muted = Color(0xffafb5a7);
 const display = TextStyle(
-  fontFamily: 'Barlow Condensed',
+  fontFamily: 'Share Tech Mono',
   fontWeight: FontWeight.w700,
   height: .95,
 );

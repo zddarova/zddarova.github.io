@@ -1,0 +1,25 @@
+import 'package:flutter/material.dart';
+
+class MenuActions extends StatelessWidget {
+  const MenuActions({super.key, required this.children});
+  final List<Widget> children;
+  @override
+  Widget build(BuildContext context) => SizedBox(
+    width: 224,
+    child: Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: 8,
+      children: children,
+    ),
+  );
+}
+
+class MenuButton extends StatelessWidget {
+  const MenuButton(this.label, this.onPressed, {super.key});
+  final String label;
+  final VoidCallback? onPressed;
+  @override
+  Widget build(BuildContext context) =>
+      OutlinedButton(onPressed: onPressed, child: Text(label));
+}
