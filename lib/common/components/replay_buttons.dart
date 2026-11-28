@@ -8,7 +8,7 @@ class ReplayButton extends StatelessWidget {
     required this.onPressed,
     this.trueMode = false,
   });
-  final VoidCallback onPressed;
+  final VoidCallback? onPressed;
   final bool trueMode;
   @override
   Widget build(BuildContext context) {

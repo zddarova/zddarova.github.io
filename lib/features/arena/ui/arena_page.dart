@@ -5,6 +5,7 @@ import 'controls_legend.dart';
 import 'duel_overlay.dart';
 
 import 'package:flutter/material.dart';
+import 'package:contact_duel/common/haptics/haptics.dart';
 import 'package:url_launcher/link.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flame/game.dart';
@@ -234,13 +235,16 @@ class _ArenaPageState extends ConsumerState<ArenaPage>
                               children: [
                                 MusicButton(onToggle: arenaFocus.requestFocus),
                                 if (game.playing)
-                                  IconButton(
-                                    tooltip: 'Exit to main menu [Esc / Enter]',
-                                    icon: const Icon(
-                                      Icons.close,
-                                      color: accent,
+                                  hapticSurface(
+                                    IconButton(
+                                      tooltip:
+                                          'Exit to main menu [Esc / Enter]',
+                                      icon: const Icon(
+                                        Icons.close,
+                                        color: accent,
+                                      ),
+                                      onPressed: exitToMenu,
                                     ),
-                                    onPressed: exitToMenu,
                                   ),
                               ],
                             ),

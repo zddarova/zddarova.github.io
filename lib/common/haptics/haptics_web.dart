@@ -1,4 +1,5 @@
 import 'dart:js_interop';
+import 'dart:ui' show PointerDeviceKind;
 import 'dart:js_interop_unsafe';
 
 import 'package:flutter/rendering.dart';
@@ -13,15 +14,28 @@ final _useSwitch =
     web.window.navigator.maxTouchPoints > 0 &&
     web.HTMLInputElement().has('switch');
 
-void pulseOnTouch() {
+void hitFeedback() => _vibrate(28.toJS);
+void victoryFeedback() => _vibrate([28.toJS, 55.toJS, 65.toJS].toJS);
+void defeatFeedback() => _vibrate([85.toJS, 60.toJS, 35.toJS].toJS);
+
+void _vibrate(JSAny pattern) {
   if (_canVibrate && !web.document.hidden) {
-    web.window.navigator.vibrate(12.toJS);
+    web.window.navigator.vibrate(pattern);
   }
 }
 
 Widget hapticSurface(Widget child) {
+  if (_canVibrate) {
+    return Listener(
+      onPointerDown: (event) {
+        if (event.kind == PointerDeviceKind.touch) _vibrate(12.toJS);
+      },
+      child: child,
+    );
+  }
   if (!_useSwitch) return child;
   return Stack(
+    fit: StackFit.passthrough,
     children: [
       child,
       Positioned.fill(

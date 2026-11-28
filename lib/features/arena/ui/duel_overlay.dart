@@ -42,14 +42,15 @@ class DuelOverlay extends StatelessWidget {
             DuelPhase.lost => 'Try again [R]',
             _ => 'Start challenge [S]',
           },
-          continueScreen,
+          armed ? continueScreen : null,
           primary: true,
         ),
         if (phase == DuelPhase.ready && viewPrize != null)
-          MenuButton('View prize [P]', viewPrize),
-        if (phase == DuelPhase.won) ReplayButton(onPressed: replay),
+          MenuButton('View prize [P]', armed ? viewPrize : null),
+        if (phase == DuelPhase.won)
+          ReplayButton(onPressed: armed ? replay : null),
         if (trueModeUnlocked)
-          ReplayButton(trueMode: true, onPressed: startTrueMode),
+          ReplayButton(trueMode: true, onPressed: armed ? startTrueMode : null),
       ];
       final content = Column(
         mainAxisSize: MainAxisSize.min,

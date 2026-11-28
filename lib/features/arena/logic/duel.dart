@@ -7,7 +7,19 @@ import 'package:contact_duel/features/arena/logic/sentinel.dart';
 
 enum ThroneOccupant { waiting, fighting, defeated }
 
+class HitImpact {
+  HitImpact(this.sentinelId, this.position);
+  final int sentinelId;
+  final Offset position;
+  static const duration = .16;
+  double age = 0;
+}
+
 class Duel {
+  Duel({this.onEnemyHit});
+  final VoidCallback? onEnemyHit;
+  final impacts = <HitImpact>[];
+
   ThroneOccupant occupantOf(int id) {
     if (phase.value == DuelPhase.won) return ThroneOccupant.defeated;
     for (final sentinel in bosses) {
@@ -90,6 +102,7 @@ class Duel {
   }
 
   void _resetArena() {
+    impacts.clear();
     bosses.clear();
     swingFacing = 1;
     tookDamage = false;
@@ -143,6 +156,10 @@ class Duel {
   }
 
   void update(double dt) {
+    for (final impact in impacts) {
+      impact.age += dt;
+    }
+    impacts.removeWhere((impact) => impact.age >= HitImpact.duration);
     if (!playing) return;
     remainder += math.min(dt, .1);
     while (remainder >= tick && playing) {
@@ -194,6 +211,8 @@ class Duel {
       if (strikeTime > 0 && b.lastHit != swing && blade.overlaps(b.body)) {
         b.lastHit = swing;
         b.health--;
+        impacts.add(HitImpact(b.id, blade.intersect(b.body).center));
+        onEnemyHit?.call();
 
         if (b.health == 0) continue;
       }

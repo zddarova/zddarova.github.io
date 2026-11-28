@@ -4,6 +4,30 @@ import 'package:contact_duel/features/arena/logic/arena_rules.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
+  test('one impact per enemy and swing, including the finishing hit', () {
+    var hits = 0;
+    final game = Duel(onEnemyHit: () => hits++)..start();
+    final enemy = game.bosses.single..delay = 0;
+    game.input(Control.strike, true);
+    game.step();
+    expect(hits, 0);
+    game.x = enemy.x - 4;
+    game.step();
+    game.step();
+    expect(hits, 1);
+    expect(game.impacts.single.sentinelId, enemy.id);
+    for (var i = 0; i < 30; i++) {
+      game.update(tick);
+    }
+    expect(game.impacts, isEmpty);
+    game.input(Control.strike, false);
+    enemy.health = 1;
+    game.input(Control.strike, true);
+    game.step();
+    expect(game.phase.value, DuelPhase.pair);
+    expect(hits, 2);
+    expect(game.impacts.single.sentinelId, enemy.id);
+  });
   for (final trueMode in [false, true]) {
     test('sentinels return to their own thrones (True Mode: $trueMode)', () {
       final duel = Duel();

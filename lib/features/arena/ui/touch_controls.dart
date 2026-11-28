@@ -4,8 +4,9 @@ import 'package:contact_duel/common/theme.dart';
 import 'package:flutter/gestures.dart';
 
 import '../logic/arena_rules.dart';
-import 'haptic_surface_stub.dart'
-    if (dart.library.js_interop) 'haptic_surface_web.dart';
+
+import 'package:contact_duel/common/haptics/haptics.dart';
+
 import '../data/touch_defaults_stub.dart'
     if (dart.library.js_interop) '../data/touch_defaults_web.dart';
 
@@ -118,17 +119,17 @@ class _TouchControlsState extends State<TouchControls> {
       );
     }
 
+    Widget surface(Control control, [String? label]) {
+      final button = key(control, label);
+      return widget.active ? hapticSurface(button) : button;
+    }
+
     Widget action(Control control, String label) => Listener(
       behavior: HitTestBehavior.opaque,
-      onPointerDown: (e) {
-        if (widget.active && e.kind == PointerDeviceKind.touch) pulseOnTouch();
-        change(e.pointer, control);
-      },
+      onPointerDown: (e) => change(e.pointer, control),
       onPointerUp: (e) => change(e.pointer, null),
       onPointerCancel: (e) => change(e.pointer, null),
-      child: widget.active
-          ? hapticSurface(key(control, label))
-          : key(control, label),
+      child: surface(control, label),
     );
     Control? direction(Offset local) {
       if (local.dy < 0 ||
@@ -152,7 +153,7 @@ class _TouchControlsState extends State<TouchControls> {
           onPointerCancel: (e) => change(e.pointer, null),
           child: Row(
             spacing: 6,
-            children: [key(Control.left), key(Control.right)],
+            children: [surface(Control.left), surface(Control.right)],
           ),
         ),
         Column(

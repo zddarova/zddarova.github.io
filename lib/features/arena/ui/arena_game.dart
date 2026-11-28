@@ -189,7 +189,10 @@ class ArenaGame extends FlameGame {
           );
         }
       }
-      box(b.body, color);
+      final flashing = duel.impacts.any(
+        (hit) => hit.sentinelId == b.id && hit.age < .08,
+      );
+      box(b.body, flashing ? 0xffffefcf : color);
       final direction = b.move == Move.plunge
           ? (duel.x < b.x ? -1 : 1)
           : b.side;
@@ -219,6 +222,23 @@ class ArenaGame extends FlameGame {
               .withValues(alpha: 1 - progress * .6),
       );
       canvas.restore();
+    }
+    for (final hit in duel.impacts) {
+      final t = hit.age / HitImpact.duration;
+      final ink = const Color(0xffffdd96).withValues(alpha: 1 - t).toARGB32();
+      for (final direction in const [
+        Offset(-.8, -.6),
+        Offset(.7, -.8),
+        Offset(.9, .45),
+        Offset(-.55, .8),
+      ]) {
+        line(
+          hit.position + direction * (2 + 12 * t),
+          hit.position + direction * (9 + 9 * t),
+          ink,
+          1.8 - t,
+        );
+      }
     }
     canvas.restore();
   }

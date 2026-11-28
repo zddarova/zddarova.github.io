@@ -3,6 +3,7 @@ import '../data/profile.dart';
 import 'package:contact_duel/common/components/menu_actions.dart';
 
 import 'package:flutter/material.dart';
+import 'package:contact_duel/common/haptics/haptics.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter/services.dart';
 import 'package:url_launcher/link.dart';
@@ -72,7 +73,10 @@ class ContactsPage extends ConsumerWidget {
                       children: [
                         Row(
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          children: [const BackButton(), const MusicButton()],
+                          children: [
+                            hapticSurface(const BackButton()),
+                            const MusicButton(),
+                          ],
                         ),
                         const SizedBox(height: 16),
                         const CircleAvatar(

@@ -4,6 +4,7 @@ import 'logic/arena_rules.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:contact_duel/common/haptics/haptics.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:contact_duel/features/arena/data/progress_store.dart';
 
@@ -70,7 +71,7 @@ class UnlockNotice extends Notifier<bool> {
 
 final duelProvider = Provider.autoDispose<Duel>((ref) {
   ref.read(musicMutedProvider);
-  final game = Duel();
+  final game = Duel(onEnemyHit: hitFeedback);
   void onPhaseChanged() {
     if (!game.playing) ref.read(screenReadyProvider.notifier).reset();
     if (game.phase.value == DuelPhase.ready) ref.read(scoreProvider).stop();
@@ -81,7 +82,9 @@ final duelProvider = Provider.autoDispose<Duel>((ref) {
     if (game.phase.value == DuelPhase.pair) {
       ref.read(scoreProvider).enterPair();
     }
+    if (game.phase.value == DuelPhase.lost) defeatFeedback();
     if (game.phase.value == DuelPhase.won) {
+      victoryFeedback();
       unawaited(ref.read(prizeProvider.notifier).unlock());
     }
     if (game.phase.value == DuelPhase.won &&
