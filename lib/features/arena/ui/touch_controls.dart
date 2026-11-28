@@ -1,7 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:contact_duel/common/theme.dart';
 
+import 'package:flutter/gestures.dart';
+
 import '../logic/arena_rules.dart';
+import '../data/touch_defaults_stub.dart'
+    if (dart.library.js_interop) '../data/touch_defaults_web.dart';
 
 class TouchControls extends StatefulWidget {
   const TouchControls({super.key, required this.size, required this.input});
@@ -12,6 +16,22 @@ class TouchControls extends StatefulWidget {
 }
 
 class _TouchControlsState extends State<TouchControls> {
+  late final VoidCallback restoreTouchDefaults;
+  @override
+  void initState() {
+    super.initState();
+    restoreTouchDefaults = suppressTouchDefaults((x, y) {
+      final result = HitTestResult();
+      WidgetsBinding.instance.hitTestInView(
+        result,
+        Offset(x, y),
+        View.of(context).viewId,
+      );
+      final row = context.findRenderObject();
+      return result.path.any((entry) => identical(entry.target, row));
+    });
+  }
+
   final held = <int, Control>{};
 
   void change(int pointer, Control? next) {
@@ -30,6 +50,7 @@ class _TouchControlsState extends State<TouchControls> {
 
   @override
   void dispose() {
+    restoreTouchDefaults();
     for (final control in held.values.toSet()) {
       widget.input(control, false);
     }
@@ -39,9 +60,10 @@ class _TouchControlsState extends State<TouchControls> {
   @override
   Widget build(BuildContext context) {
     final size = widget.size;
-    Widget key(Control control, String label) {
+    Widget key(Control control, [String? label]) {
       final active = held.containsValue(control);
       return Semantics(
+        key: ValueKey(control),
         button: true,
         label: control.name,
         onTap: () {
@@ -62,19 +84,27 @@ class _TouchControlsState extends State<TouchControls> {
               ),
               borderRadius: BorderRadius.circular(12),
             ),
-            child: Text(
-              label,
-              style: TextStyle(
-                color: active
-                    ? canvasColor
-                    : control == Control.jump
-                    ? accent
-                    : null,
-                fontSize: control == Control.left || control == Control.right
-                    ? 30
-                    : 17,
-              ),
-            ),
+            child: label == null
+                ? CustomPaint(
+                    size: Size.square(size * .34),
+                    painter: _DirectionPainter(
+                      control == Control.right,
+                      active
+                          ? canvasColor
+                          : Theme.of(context).colorScheme.onSurface,
+                    ),
+                  )
+                : Text(
+                    label,
+                    style: TextStyle(
+                      color: active
+                          ? canvasColor
+                          : control == Control.jump
+                          ? accent
+                          : null,
+                      fontSize: 17,
+                    ),
+                  ),
           ),
         ),
       );
@@ -108,7 +138,7 @@ class _TouchControlsState extends State<TouchControls> {
           onPointerCancel: (e) => change(e.pointer, null),
           child: Row(
             spacing: 6,
-            children: [key(Control.left, '←'), key(Control.right, '→')],
+            children: [key(Control.left), key(Control.right)],
           ),
         ),
         Column(
@@ -127,4 +157,34 @@ class _TouchControlsState extends State<TouchControls> {
       ],
     );
   }
+}
+
+class _DirectionPainter extends CustomPainter {
+  const _DirectionPainter(this.right, this.color);
+  final bool right;
+  final Color color;
+  @override
+  void paint(Canvas canvas, Size size) {
+    canvas.translate(size.width / 2, size.height / 2);
+    final unit = size.shortestSide;
+    canvas.scale(right ? unit : -unit, unit);
+    final ink = Paint()
+      ..color = color
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = .09
+      ..strokeCap = StrokeCap.round
+      ..strokeJoin = StrokeJoin.round;
+    canvas.drawLine(const Offset(-.40, 0), const Offset(.38, 0), ink);
+    canvas.drawPath(
+      Path()
+        ..moveTo(.11, -.27)
+        ..lineTo(.38, 0)
+        ..lineTo(.11, .27),
+      ink,
+    );
+  }
+
+  @override
+  bool shouldRepaint(_DirectionPainter old) =>
+      old.right != right || old.color != color;
 }

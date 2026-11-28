@@ -42,12 +42,14 @@ void main() {
       final jumpPosition = tester.getCenter(find.text('Jump'));
       expect((Offset.zero & size).contains(jumpPosition), isTrue);
       final move = await tester.startGesture(
-        tester.getCenter(find.text('←')),
+        tester.getCenter(find.byKey(const ValueKey(Control.left))),
         pointer: 1,
       );
       final jump = await tester.startGesture(jumpPosition, pointer: 2);
       expect(duel.held, containsAll([Control.left, Control.jump]));
-      await move.moveTo(tester.getCenter(find.text('→')));
+      await move.moveTo(
+        tester.getCenter(find.byKey(const ValueKey(Control.right))),
+      );
       expect(duel.held, {Control.right, Control.jump});
       await jump.up();
       expect(duel.held, {Control.right});

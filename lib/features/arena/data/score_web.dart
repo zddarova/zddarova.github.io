@@ -23,18 +23,19 @@ class ArenaScore {
     ]);
   }
   final _subscriptions = <StreamSubscription<web.Event>>[];
-  final _mix = <AudioPlayer, double>{};
+  AudioPlayer? _current;
+  double _gain = 1;
   bool _visible = !web.document.hidden;
   bool _muted = false;
   int _generation = 0;
-  Timer? _fade;
 
   void _updateVisibility() =>
       _setVisible(!web.document.hidden && web.document.hasFocus());
   void _setVisible(bool visible) {
     if (_visible == visible) return;
     _visible = visible;
-    for (final player in _mix.keys) {
+    final player = _current;
+    if (player != null) {
       _run(visible ? player.resume() : player.pause());
     }
   }
@@ -55,67 +56,85 @@ class ArenaScore {
   void enterPair({required bool trueMode}) =>
       _run(_play(trueMode ? 'trio' : 'duet', ++_generation));
 
+  // Each WAV is 32 beats at 126 BPM. Hand off during the quiet tail of a note.
+  static const _halfBeatUs = 60000000 / (126 * 2);
+  static const _loopFrames = 336000;
+  static const _sampleRate = 22050;
+
   Future<void> _play(String track, int generation) async {
-    final player = AudioPlayer();
-    bool adopted = false;
+    final next = AudioPlayer();
+    var adopted = false;
     try {
-      await player.setReleaseMode(ReleaseMode.loop);
-      await player.setSource(
-        UrlSource(Uri.base.resolve('audio/$track.mp3').toString()),
+      await next.setReleaseMode(ReleaseMode.loop);
+      await next.setSource(
+        UrlSource(Uri.base.resolve('audio/$track.wav').toString()),
       );
       if (generation != _generation) return;
-      final previous = _mix.keys.firstOrNull;
+      final previous = _current;
       if (previous != null) {
-        final position = await previous.getCurrentPosition();
-        if (position != null && position > Duration.zero) {
-          await player.seek(position);
+        final position = await previous.getCurrentPosition() ?? Duration.zero;
+        if (generation != _generation) return;
+        final beat = (position.inMicroseconds / _halfBeatUs).floor() + 1;
+        final edgeUs = (beat * _halfBeatUs).round();
+        final loopUs = (_loopFrames * 1000000 / _sampleRate).round();
+        await next.seek(Duration(microseconds: edgeUs % loopUs));
+        if (generation != _generation) return;
+        // Seek and buffer while the previous mix is still audible.
+        final now = await previous.getCurrentPosition() ?? position;
+        final waitUs = edgeUs - now.inMicroseconds - 32000;
+        if (waitUs > 0 && waitUs < _halfBeatUs && _visible) {
+          await Future<void>.delayed(Duration(microseconds: waitUs));
         }
+        if (generation != _generation) return;
+        await _ramp(previous, from: 1, to: 0, generation: generation);
+        if (generation != _generation) return;
+        await previous.pause();
+        if (generation != _generation) return;
+        // Remove from visibility handling before disposing the outgoing player.
+        _current = null;
+        _run(previous.dispose());
       }
-      if (generation != _generation) return;
-      _mix[player] = previous == null ? 1 : 0;
+      _current = next;
       adopted = true;
-      await _volume(player);
+      _gain = previous == null ? 1 : 0;
+      await _volume(next);
       if (generation != _generation) return;
-      if (_visible) await player.resume();
+      if (_visible) await next.resume();
       if (generation != _generation) return;
-      if (!_visible) await player.pause();
-      if (previous == null || generation != _generation) return;
-      int step = 0;
-      _fade = Timer.periodic(const Duration(milliseconds: 25), (timer) {
-        if (!_visible) return;
-        final progress = ++step / 26;
-        _mix[previous] = 1 - progress;
-        _mix[player] = progress;
-        _run(_volume(previous));
-        _run(_volume(player));
-        if (step == 26) {
-          timer.cancel();
-          _mix.remove(previous);
-          _run(previous.dispose());
-        }
-      });
-    } finally {
-      if (!adopted) {
-        await player.dispose();
+      if (!_visible) await next.pause();
+      if (previous != null) {
+        await _ramp(next, from: 0, to: 1, generation: generation);
       }
+    } finally {
+      if (!adopted) await next.dispose();
     }
   }
 
-  Future<void> _volume(AudioPlayer p) =>
-      p.setVolume(_muted ? 0 : .48 * _mix[p]!);
+  Future<void> _ramp(
+    AudioPlayer player, {
+    required double from,
+    required double to,
+    required int generation,
+  }) async {
+    for (var i = 1; i <= 8; i++) {
+      if (generation != _generation) return;
+      _gain = from + (to - from) * i / 8;
+      await _volume(player);
+      if (i < 8) await Future<void>.delayed(const Duration(milliseconds: 4));
+    }
+  }
+
+  Future<void> _volume(AudioPlayer p) => p.setVolume(_muted ? 0 : .48 * _gain);
   void setMuted(bool muted) {
     _muted = muted;
-    for (final p in _mix.keys) {
-      _run(_volume(p));
-    }
+    final player = _current;
+    if (player != null) _run(_volume(player));
   }
 
   void _clear() {
-    _fade?.cancel();
-    for (final p in _mix.keys) {
-      _run(p.dispose());
-    }
-    _mix.clear();
+    final player = _current;
+    _current = null;
+    if (player != null) _run(player.dispose());
   }
 
   void dispose() {
