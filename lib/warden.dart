@@ -36,8 +36,12 @@ class Sentinel {
   double elapsed = 0;
   double target = 0;
   int lastHit = -1;
-  Move get move => Move.values[(sequence + id) % Move.values.length];
-  bool get visible => delay <= 0 && health > 0;
+  Move? formationMove;
+  bool overheadVolley = false;
+  bool get finished => elapsed >= windup + travel + recovery;
+  Move get move =>
+      formationMove ?? Move.values[(sequence + id) % Move.values.length];
+  bool get visible => delay <= 0 && health > 0 && !finished;
   double get entry =>
       side == 1 ? ledgeLeft + bossRadius : ledgeRight - bossRadius;
   double get windup => switch (move) {
@@ -62,7 +66,7 @@ class Sentinel {
   };
   double get y => switch (move) {
     Move.plunge => 54 + (floor - bossRadius - 54) * flight,
-    Move.cast => floor - 24,
+    Move.cast => floor - (overheadVolley ? 43 : 24),
     Move.rush => floor - bossRadius,
   };
   Rect get body => Rect.fromCenter(
@@ -75,8 +79,10 @@ class Sentinel {
     final swing = math.sin(flight * math.pi);
     return Rect.fromCenter(
       center: Offset(
-        entry + side * swing * rushDistance * .84,
-        floor - 20 - 26 * math.sin(flight * 2 * math.pi),
+        entry + side * swing * rushDistance * (overheadVolley ? .5 : .84),
+        overheadVolley
+            ? floor - 21 - 20 * swing
+            : floor - 20 - 26 * math.sin(flight * 2 * math.pi),
       ),
       width: 9,
       height: 9,
@@ -84,6 +90,11 @@ class Sentinel {
   }
 
   void advance(double dt, double playerX) {
+    if (formationMove != null) {
+      if (elapsed < 0 && elapsed + dt >= 0) target = playerX;
+      elapsed += dt;
+      return;
+    }
     if (delay > 0) {
       delay -= dt;
       if (delay <= 0) target = playerX;
@@ -100,6 +111,26 @@ class Sentinel {
 }
 
 class Warden extends FlameGame {
+  int formation = 0;
+  // Both partners finish the phrase before either can start another one.
+  void cueFormation() {
+    final pattern = formation % 4;
+    for (var i = 0; i < bosses.length; i++) {
+      final b = bosses[i];
+      b.side = (i + formation).isEven ? 1 : -1;
+      b.target = x;
+      b.overheadVolley = pattern == 0;
+      b.formationMove = switch (pattern) {
+        0 || 3 => Move.cast,
+        1 => i == 0 ? Move.plunge : Move.rush,
+        _ => Move.rush,
+      };
+      final offset = pattern == 1 && i == 1 ? .68 : 0.0;
+      b.elapsed = -.28 - offset;
+    }
+    formation++;
+  }
+
   final phase = ValueNotifier(DuelPhase.ready);
   final status = ValueNotifier('');
   final bosses = <Sentinel>[];
@@ -122,6 +153,7 @@ class Warden extends FlameGame {
 
   void start() {
     held.clear();
+    formation = 0;
     x = 192;
     y = floor;
     vy = 0;
@@ -231,14 +263,26 @@ class Warden extends FlameGame {
       if (phase.value == DuelPhase.solo) {
         bosses
           ..clear()
-          ..addAll([
-            Sentinel(1, -1, 0, 3)..target = x,
-            Sentinel(2, 1, 0, 3)..elapsed = -.45,
-          ]);
+          ..addAll([Sentinel(1, -1, 0, 3), Sentinel(2, 1, 0, 3)]);
+        cueFormation();
         phase.value = DuelPhase.pair;
         report();
       } else {
         phase.value = DuelPhase.won;
+      }
+    }
+    if (phase.value == DuelPhase.pair) {
+      final living = bosses.where((b) => b.health > 0);
+      if (living.length == 1) {
+        final survivor = living.first;
+        if (survivor.formationMove != null && survivor.finished) {
+          survivor.formationMove = null;
+          survivor.overheadVolley = false;
+          survivor.elapsed = 0;
+          survivor.delay = .45;
+        }
+      } else if (living.every((b) => b.finished)) {
+        cueFormation();
       }
     }
     immunity -= tick;
@@ -265,10 +309,93 @@ class Warden extends FlameGame {
     final paint = Paint();
     void box(Rect bounds, int color) =>
         canvas.drawRect(bounds, paint..color = Color(color));
-    for (var i = 0; i < 9; i++) {
-      box(Rect.fromLTWH(12 + i * 45, 22, 6, 172), 0xff1c2c35);
-      box(Rect.fromLTWH(9 + i * 45, 20, 12, 4), 0xff2d4146);
+    final backdrop = const Rect.fromLTWH(0, 0, arenaWidth, 216);
+    canvas.clipRect(backdrop);
+    canvas.drawRect(
+      backdrop,
+      Paint()
+        ..shader = Gradient.linear(
+          const Offset(0, 0),
+          const Offset(250, 210),
+          const [Color(0xff454c40), Color(0xff262d28), Color(0xff101613)],
+          const [0, .56, 1],
+        ),
+    );
+    void line(Offset a, Offset b, int color, double width) {
+      canvas.drawLine(
+        a,
+        b,
+        paint
+          ..color = Color(color)
+          ..strokeWidth = width,
+      );
     }
+
+    // Backlit clerestory behind the steel gantries.
+    for (var i = 0; i < 8; i++) {
+      final left = i * 54.0 - 20;
+      box(Rect.fromLTWH(left, 18, 42, 48), 0xff41493c);
+      line(Offset(left, 18), Offset(left + 42, 66), 0xff262e28, 2);
+      box(Rect.fromLTWH(left + 4, 20, 33, 1.5), 0xffa59865);
+      line(Offset(left, 69), Offset(left - 18, 159), 0xff242b24, 5);
+    }
+    for (var i = 0; i < 10; i++) {
+      final x = i * 48.0;
+      line(Offset(x, 0), Offset(x + 48, 18), 0xff171f1b, 2);
+      line(Offset(x + 48, 18), Offset(x + 48, 0), 0xff171f1b, 3);
+    }
+    box(const Rect.fromLTWH(0, 14, 384, 4), 0xff1a211d);
+    box(const Rect.fromLTWH(0, 69, 384, 3), 0xff262e28);
+    for (final origin in [48.0, 156.0, 264.0]) {
+      final light = Path()
+        ..moveTo(origin, 25)
+        ..lineTo(origin + 21, 25)
+        ..lineTo(origin + 108, floor)
+        ..lineTo(origin + 54, floor)
+        ..close();
+      canvas.drawPath(light, paint..color = const Color(0x0dd9cb93));
+    }
+    for (final left in [16.0, 348.0]) {
+      box(Rect.fromLTWH(left, 82, 18, 101), 0xff171e1a);
+      for (var i = 0; i < 7; i++) {
+        box(Rect.fromLTWH(left + 3, 88 + i * 9, 12, 2), 0xff343c32);
+      }
+    }
+    // The inner face meets the side of a sentinel in its wall-cast pose.
+    for (final edge in [ledgeLeft, ledgeRight]) {
+      final inward = edge == ledgeLeft ? 1 : -1;
+      final outer = edge - inward * 8;
+      box(
+        Rect.fromLTRB(
+          math.min(outer, edge),
+          17,
+          math.max(outer, edge),
+          floor - 14,
+        ),
+        0xff333c34,
+      );
+      line(Offset(edge, 17), Offset(edge, floor - 14), 0xffa79e7a, 1.3);
+      for (double h = 32; h < floor - 18; h += 16) {
+        line(Offset(outer, h - 3), Offset(edge, h), 0xff777d67, 1.5);
+      }
+    }
+    // Offset visor and pointed brow keep the facing readable in silhouette.
+    void visor(double cx, double cy, int direction, double radius) {
+      final front = cx + direction * radius;
+      final brow = Path()
+        ..moveTo(front - direction * 5, cy - radius * .55)
+        ..lineTo(front + direction * 3, cy - radius * .4)
+        ..lineTo(front, cy)
+        ..close();
+      canvas.drawPath(brow, paint..color = const Color(0xfff2e6c8));
+      line(
+        Offset(front - direction * 5, cy - 1),
+        Offset(front, cy - 1),
+        0xff121916,
+        2,
+      );
+    }
+
     // The two waiting opponents can be seen before they enter the arena.
     for (var i = 0; i < 3; i++) {
       final seatX = arenaWidth / 2 + (i - 1) * 42;
@@ -283,6 +410,7 @@ class Warden extends FlameGame {
             .6,
           )!.toARGB32(),
         );
+        visor(seatX, 51, seatX > x ? -1 : 1, 7);
       }
     }
     for (final start in [0.0, ledgeRight]) {
@@ -295,11 +423,14 @@ class Warden extends FlameGame {
         canvas.drawPath(spike, paint..color = const Color(0xffc89183));
       }
     }
-    box(const Rect.fromLTRB(ledgeLeft, floor, ledgeRight, 216), 0xff354b50);
+    box(const Rect.fromLTRB(ledgeLeft, floor, ledgeRight, 216), 0xff333930);
     box(
       const Rect.fromLTRB(ledgeLeft, floor, ledgeRight, floor + 2),
-      0xffb7aa82,
+      0xffc4ac76,
     );
+    for (double i = ledgeLeft + 10; i < ledgeRight - 5; i += 22) {
+      line(Offset(i, floor + 7), Offset(i - 7, floor + 15), 0xff555b48, 2);
+    }
     for (final b in bosses.where((b) => b.visible)) {
       final color = bossColors[b.id];
       if (b.elapsed < b.windup) {
@@ -314,12 +445,14 @@ class Warden extends FlameGame {
         }
       }
       box(b.body, color);
-      box(Rect.fromLTWH(b.x - 7, b.y - 5, 14, 3), 0xff302d32);
+      final direction = b.move == Move.plunge ? (x < b.x ? -1 : 1) : b.side;
+      visor(b.x, b.y, direction, bossRadius);
       final shot = b.projectile;
       if (shot != null) box(shot, color);
     }
     if (immunity <= 0 || (immunity * 12).floor().isEven) {
       box(player, 0xffa4eddf);
+      visor(x, player.center.dy, facing.toInt(), 7);
     }
     if (strikeTime > 0) box(blade, 0xffffe9b0);
     canvas.restore();

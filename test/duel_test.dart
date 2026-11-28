@@ -38,6 +38,41 @@ void main() {
       }
     },
   );
+  test(
+    'pair waits for the partner and launches mirrored volleys on one tick',
+    () {
+      final game = Warden()..start();
+      game.bosses.single.health = 0;
+      game.step();
+      final a = game.bosses.first, b = game.bosses.last;
+      expect([a.move, b.move], [Move.cast, Move.cast]);
+      for (var i = 0; i < 52; i++) {
+        game.step();
+      }
+      expect(a.projectile, isNotNull);
+      expect(
+        a.projectile!.center.dx + b.projectile!.center.dx,
+        closeTo(arenaWidth, .01),
+      );
+      expect(a.projectile!.center.dy, b.projectile!.center.dy);
+      for (var i = 0; i < 250 && game.formation == 1; i++) {
+        game.step();
+      }
+      expect([a.move, b.move], [Move.plunge, Move.rush]);
+      expect(a.elapsed - b.elapsed, closeTo(.68, .001));
+      for (var i = 0; i < 250 && !a.finished; i++) {
+        game.step();
+      }
+      expect(a.finished, isTrue);
+      expect(game.formation, 2);
+      expect(b.finished, isFalse);
+      for (var i = 0; i < 250 && game.formation == 2; i++) {
+        game.step();
+      }
+      expect([a.move, b.move], [Move.rush, Move.rush]);
+      expect(a.elapsed, b.elapsed);
+    },
+  );
   test('contact opens after defeating solo and both members of pair', () {
     final g = Warden()..start();
     void finishBoss(Sentinel b) {

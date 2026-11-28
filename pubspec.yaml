@@ -11,6 +11,7 @@ dependencies:
   flutter:
     sdk: flutter
   url_launcher: ^6.3.3
+  web: ^1.1.2
 
 dev_dependencies:
   flutter_test:
@@ -20,4 +21,12 @@ dev_dependencies:
 flutter:
   assets:
     - assets/profile.png
+  fonts:
+    - family: Share Tech Mono
+      fonts:
+        - asset: assets/fonts/ShareTechMono-Regular.ttf
+    - family: Barlow Condensed
+      fonts:
+        - asset: assets/fonts/BarlowCondensed-Bold.ttf
+          weight: 700
   uses-material-design: true
