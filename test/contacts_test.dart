@@ -43,6 +43,49 @@ void main() {
     expect(fresh.read(musicMutedProvider), false);
   });
 
+  testWidgets(
+    'Exit keys and close button abandon a fight without granting a prize',
+    (tester) async {
+      SharedPreferences.setMockInitialValues({});
+      await tester.pumpWidget(
+        const ProviderScope(child: MaterialApp(home: ArenaPage())),
+      );
+      final duel = tester
+          .widget<GameWidget<ArenaGame>>(find.byType(GameWidget<ArenaGame>))
+          .game!
+          .duel;
+      for (final key in [
+        LogicalKeyboardKey.escape,
+        LogicalKeyboardKey.enter,
+        LogicalKeyboardKey.numpadEnter,
+        null,
+      ]) {
+        await tester.pump(const Duration(milliseconds: 1100));
+        await tester.pump();
+        await tester.sendKeyEvent(LogicalKeyboardKey.keyS);
+        await tester.pump();
+        expect(duel.phase.value, DuelPhase.solo);
+        if (key == LogicalKeyboardKey.enter) {
+          duel.bosses.single.health = 0;
+          duel.step();
+          await tester.pump();
+          expect(duel.phase.value, DuelPhase.pair);
+        }
+        if (key == null) {
+          await tester.tap(find.byIcon(Icons.close));
+        } else {
+          await tester.sendKeyEvent(key);
+        }
+        await tester.pump();
+        expect(duel.phase.value, DuelPhase.ready);
+        expect(duel.bosses, isEmpty);
+        expect(find.byIcon(Icons.close), findsNothing);
+        expect(find.text('View prize [P]'), findsNothing);
+      }
+      await tester.pumpWidget(const SizedBox());
+    },
+  );
+
   testWidgets('victory opens the contact page inside the app', (tester) async {
     SharedPreferences.setMockInitialValues({});
     await tester.pumpWidget(
@@ -189,7 +232,7 @@ void main() {
     await tester.tap(find.byTooltip('Mute music [M]'));
     await tester.pump();
     expect((await SharedPreferences.getInstance()).getBool('musicMuted'), true);
-    await tester.tap(find.byType(BackButton));
+    await tester.sendKeyEvent(LogicalKeyboardKey.backspace);
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 400));
     await tester.sendKeyEvent(LogicalKeyboardKey.keyT);

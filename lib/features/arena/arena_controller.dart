@@ -73,6 +73,7 @@ final duelProvider = Provider.autoDispose<Duel>((ref) {
   final game = Duel();
   void onPhaseChanged() {
     if (!game.playing) ref.read(screenReadyProvider.notifier).reset();
+    if (game.phase.value == DuelPhase.ready) ref.read(scoreProvider).stop();
     if (game.phase.value == DuelPhase.solo) {
       ref.read(unlockNoticeProvider.notifier).clear();
       ref.read(scoreProvider).start(trueMode: game.trueMode);

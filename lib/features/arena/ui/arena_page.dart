@@ -51,7 +51,31 @@ class _ArenaPageState extends ConsumerState<ArenaPage>
   void initState() {
     super.initState();
 
+    if (!widget.preview) {
+      FocusManager.instance.addEarlyKeyEventHandler(handleExitKey);
+    }
     padTicker = createTicker(pollPad)..start();
+  }
+
+  static const exitKeys = [
+    SingleActivator(LogicalKeyboardKey.escape, includeRepeats: false),
+    SingleActivator(LogicalKeyboardKey.enter, includeRepeats: false),
+    SingleActivator(LogicalKeyboardKey.numpadEnter, includeRepeats: false),
+  ];
+
+  KeyEventResult handleExitKey(KeyEvent event) {
+    if (!arenaFocus.hasFocus ||
+        !game.playing ||
+        !exitKeys.any((key) => key.accepts(event, HardwareKeyboard.instance))) {
+      return KeyEventResult.ignored;
+    }
+    exitToMenu();
+    return KeyEventResult.handled;
+  }
+
+  void exitToMenu() {
+    game.leave();
+    arenaFocus.requestFocus();
   }
 
   void continueScreen() {
@@ -117,6 +141,9 @@ class _ArenaPageState extends ConsumerState<ArenaPage>
 
   @override
   void dispose() {
+    if (!widget.preview) {
+      FocusManager.instance.removeEarlyKeyEventHandler(handleExitKey);
+    }
     padTicker.dispose();
     arenaFocus.dispose();
     super.dispose();
@@ -202,8 +229,20 @@ class _ArenaPageState extends ConsumerState<ArenaPage>
                           Positioned(
                             right: 4,
                             top: 0,
-                            child: MusicButton(
-                              onToggle: arenaFocus.requestFocus,
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                MusicButton(onToggle: arenaFocus.requestFocus),
+                                if (game.playing)
+                                  IconButton(
+                                    tooltip: 'Exit to main menu [Esc / Enter]',
+                                    icon: const Icon(
+                                      Icons.close,
+                                      color: accent,
+                                    ),
+                                    onPressed: exitToMenu,
+                                  ),
+                              ],
                             ),
                           ),
                       ],

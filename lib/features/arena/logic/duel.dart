@@ -76,7 +76,22 @@ class Duel {
       Rect.fromLTWH(swingFacing > 0 ? x + 4 : x - 31, y - 18, 27, 21);
 
   void start({bool trueMode = false}) {
+    _resetArena();
     this.trueMode = trueMode;
+    bosses.add(Sentinel(0, 1, .65, 4));
+    phase.value = DuelPhase.solo;
+  }
+
+  void leave() {
+    if (!playing) return;
+    _resetArena();
+    trueMode = false;
+    phase.value = DuelPhase.ready;
+  }
+
+  void _resetArena() {
+    bosses.clear();
+    swingFacing = 1;
     tookDamage = false;
     held.clear();
     formation = 0;
@@ -90,10 +105,6 @@ class Duel {
     swing = 0;
     airDash = airJump = true;
     wingStep = -1;
-    bosses
-      ..clear()
-      ..add(Sentinel(0, 1, .65, 4));
-    phase.value = DuelPhase.solo;
   }
 
   void input(Control key, bool down) {

@@ -126,9 +126,13 @@ class ArenaScore {
     _voices.clear();
   }
 
-  void dispose() {
+  void stop() {
     _generation++;
     _stopVoices();
+  }
+
+  void dispose() {
+    stop();
     for (final subscription in _subscriptions) {
       unawaited(subscription.cancel());
     }

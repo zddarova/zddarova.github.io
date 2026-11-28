@@ -20,15 +20,17 @@ class ContactsPage extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final trueModeUnlocked = ref.watch(trueModeProvider);
+    void back() => Navigator.of(context).pop();
     void replay() => Navigator.of(context).pop(false);
     void trueReplay() => Navigator.of(context).pop(true);
     return CallbackShortcuts(
       bindings: {
+        const SingleActivator(LogicalKeyboardKey.escape, includeRepeats: false):
+            back,
         const SingleActivator(
-          LogicalKeyboardKey.escape,
+          LogicalKeyboardKey.backspace,
           includeRepeats: false,
-        ): () => Navigator.of(context)
-            .pop(),
+        ): back,
         const SingleActivator(LogicalKeyboardKey.keyM, includeRepeats: false):
             ref.read(musicMutedProvider.notifier).toggle,
         const SingleActivator(
