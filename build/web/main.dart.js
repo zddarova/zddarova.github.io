@@ -7543,7 +7543,7 @@ j.aC()
 j.Ey(i,i,s)
 h.CW$!==$&&A.au()
 h.CW$=j
-k=j}h.PL(new A.pP(q,new A.uF(B.yH,"Andrii \xb7 Lead Product Engineer (Mobile & Backend)",g,!1,i),p,k,i))
+k=j}h.PL(new A.pP(q,new A.uF(B.yH,"hollow developer",g,!1,i),p,k,i))
 h.Do()
 return i},
 rD:function rD(a){this.a=a},

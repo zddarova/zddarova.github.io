@@ -30,7 +30,7 @@ final buttonStyle = ButtonStyle(
 
 void main() => runApp(
   MaterialApp(
-    title: 'Andrii · Lead Product Engineer (Mobile & Backend)',
+    title: 'hollow developer',
     debugShowCheckedModeBanner: false,
     theme: ThemeData(
       brightness: Brightness.dark,
