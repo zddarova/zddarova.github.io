@@ -2,6 +2,31 @@ import 'package:contact_duel/warden.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
+  test('one airborne jump, delayed wings impulse and landing recharge', () {
+    final g = Warden()
+      ..start()
+      ..input(Control.jump, true);
+    for (int i = 0; i < 8; i++) {
+      g.step();
+    }
+    g.input(Control.jump, false);
+    g.input(Control.jump, true);
+    expect(g.airJump, false);
+    for (int i = 0; i < 4; i++) {
+      g.step();
+    }
+    expect(g.vy, greaterThan(-jumpSpeed));
+    g.step();
+    expect(g.vy, closeTo(-jumpSpeed * 1.1 + gravity * tick, .001));
+    g.input(Control.jump, false);
+    g.input(Control.jump, true);
+    expect(g.wingStep, 5);
+    for (int i = 0; i < 100; i++) {
+      g.step();
+    }
+    expect(g.grounded, true);
+    expect(g.airJump, true);
+  });
   test('held jump rises higher and dash only recharges on landing in air', () {
     final full = Warden()
       ..start()

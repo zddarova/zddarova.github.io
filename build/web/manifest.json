@@ -1,11 +1,11 @@
 {
-    "name": "Andrii · Flutter developer",
-    "short_name": "Andrii · Flutter developer",
+    "name": "Andrii · Lead Product Engineer (Mobile & Backend)",
+    "short_name": "Andrii · Lead Product Engineer (Mobile & Backend)",
     "start_url": ".",
     "display": "standalone",
     "background_color": "#0175C2",
     "theme_color": "#0175C2",
-    "description": "Flutter developer portfolio and a clockwork duel.",
+    "description": "Andrii’s portfolio and a clockwork duel.",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [

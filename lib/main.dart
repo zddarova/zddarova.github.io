@@ -7,6 +7,9 @@ import 'package:url_launcher/url_launcher.dart';
 
 import 'warden.dart';
 import 'score.dart';
+import 'pad.dart';
+
+import 'package:flutter/scheduler.dart';
 
 const canvasColor = Color(0xff151815);
 const panel = Color(0xff222720);
@@ -27,7 +30,7 @@ final buttonStyle = ButtonStyle(
 
 void main() => runApp(
   MaterialApp(
-    title: 'Andrii · Flutter developer',
+    title: 'Andrii · Lead Product Engineer (Mobile & Backend)',
     debugShowCheckedModeBanner: false,
     theme: ThemeData(
       brightness: Brightness.dark,
@@ -50,7 +53,8 @@ class CardPage extends StatefulWidget {
   State<CardPage> createState() => _CardPageState();
 }
 
-class _CardPageState extends State<CardPage> {
+class _CardPageState extends State<CardPage>
+    with SingleTickerProviderStateMixin {
   final game = Warden();
   final score = ArenaScore();
   bool music = true;
@@ -58,27 +62,94 @@ class _CardPageState extends State<CardPage> {
     playing: game.playing && music,
     pair: game.phase.value == DuelPhase.pair,
   );
+  Timer? gateTimer;
+  bool armed = false;
+  bool contactsOpen = false;
+  bool usingPad = false;
+  bool padAvailable = true;
+  Set<int> previousButtons = {};
+  Set<Control> padHeld = {};
+  late final Ticker padTicker;
+
   @override
   void initState() {
     super.initState();
     game.phase.addListener(onPhaseChanged);
+    armAfterPause();
+    padTicker = createTicker(pollPad)..start();
+  }
+
+  void armAfterPause() {
+    gateTimer?.cancel();
+    armed = false;
+    gateTimer = Timer(const Duration(seconds: 1), () {
+      if (mounted) setState(() => armed = true);
+    });
   }
 
   void onPhaseChanged() {
     updateScore();
-    if (game.phase.value != DuelPhase.won) return;
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted && game.phase.value == DuelPhase.won) openContacts();
-    });
+    if (!game.playing) armAfterPause();
   }
 
-  void openContacts() {
-    Navigator.of(context).push(
+  void continueScreen() {
+    if (!armed || contactsOpen || game.playing) return;
+    if (game.phase.value == DuelPhase.won) {
+      openContacts();
+    } else {
+      game.start();
+      arenaFocus.requestFocus();
+    }
+  }
+
+  Future<void> openContacts() async {
+    contactsOpen = true;
+    await Navigator.of(context).push(
       MaterialPageRoute<void>(
         settings: const RouteSettings(name: '/contacts'),
         builder: (_) => const ContactsPage(),
       ),
     );
+    contactsOpen = false;
+    if (mounted) arenaFocus.requestFocus();
+  }
+
+  void pollPad(Duration _) {
+    if (!padAvailable) return;
+    ({Set<int> buttons, double axis})? pad;
+    try {
+      pad = readPad();
+    } catch (_) {
+      padAvailable = false;
+    }
+    final buttons = pad?.buttons ?? <int>{};
+    final pressed = buttons.difference(previousButtons);
+    previousButtons = buttons;
+    final axis = pad?.axis ?? 0;
+    final current = <Control>{
+      if (axis < -.35 || buttons.contains(14)) Control.left,
+      if (axis > .35 || buttons.contains(15)) Control.right,
+      if (buttons.contains(0)) Control.jump,
+      if (buttons.contains(2)) Control.strike,
+      if (buttons.contains(5) || buttons.contains(1)) Control.dash,
+    };
+    if ((pressed.isNotEmpty || current.isNotEmpty) && !usingPad) {
+      setState(() => usingPad = true);
+    }
+    if (pad == null && usingPad) setState(() => usingPad = false);
+    if (!contactsOpen) {
+      if (game.playing) {
+        for (final key in padHeld.difference(current)) {
+          game.input(key, false);
+        }
+        for (final key in current.difference(padHeld)) {
+          game.input(key, true);
+        }
+      } else if (pressed.isNotEmpty) {
+        continueScreen();
+      }
+    }
+    padHeld = current;
   }
 
   final arenaFocus = FocusNode();
@@ -93,6 +164,8 @@ class _CardPageState extends State<CardPage> {
   @override
   void dispose() {
     game.phase.removeListener(onPhaseChanged);
+    gateTimer?.cancel();
+    padTicker.dispose();
     score.dispose();
     arenaFocus.dispose();
     super.dispose();
@@ -130,10 +203,11 @@ class _CardPageState extends State<CardPage> {
                   if (!focused) game.held.clear();
                 },
                 onKeyEvent: (_, event) {
-                  if ((game.phase.value == DuelPhase.ready ||
-                          game.phase.value == DuelPhase.lost) &&
-                      event is KeyDownEvent) {
-                    game.start();
+                  if (usingPad && event is KeyDownEvent) {
+                    setState(() => usingPad = false);
+                  }
+                  if (!game.playing && event is KeyDownEvent) {
+                    continueScreen();
                     return KeyEventResult.handled;
                   }
                   final key = keys[event.logicalKey];
@@ -148,8 +222,7 @@ class _CardPageState extends State<CardPage> {
                 child: ValueListenableBuilder(
                   valueListenable: game.phase,
                   builder: (_, phase, _) {
-                    final waiting =
-                        phase == DuelPhase.ready || phase == DuelPhase.lost;
+                    final waiting = !game.playing;
                     return Column(
                       mainAxisSize: MainAxisSize.min,
                       children: [
@@ -160,43 +233,47 @@ class _CardPageState extends State<CardPage> {
                             children: [
                               GameWidget(game: game, autofocus: false),
                               if (waiting)
-                                Semantics(
-                                  button: true,
-                                  hint: 'Press any key or tap to start',
-                                  child: GestureDetector(
-                                    behavior: HitTestBehavior.opaque,
-                                    onTap: () {
-                                      game.start();
-                                      arenaFocus.requestFocus();
-                                    },
-                                    child: DecoratedBox(
-                                      decoration: const BoxDecoration(
-                                        color: Color(0x40101613),
-                                      ),
-                                      child: Center(
-                                        child: LayoutBuilder(
-                                          builder: (_, box) => Text(
-                                            phase == DuelPhase.ready
-                                                ? 'TAKE THE CHALLENGE\nTO UNLOCK CONTACT DETAILS'
-                                                : 'DEFEATED\nPRESS ANY KEY TO RETRY',
-                                            textAlign: TextAlign.center,
-                                            style: TextStyle(
-                                              fontFamily: 'Share Tech Mono',
-                                              fontSize: (box.maxWidth / 28)
-                                                  .clamp(14, 38),
-                                              height: 1.22,
-                                              letterSpacing: 1.1,
-                                              color: const Color(0xffffe6b1),
-                                              shadows: const [
-                                                Shadow(
-                                                  color: Colors.black,
-                                                  blurRadius: 10,
-                                                ),
-                                              ],
-                                            ),
+                                ColoredBox(
+                                  color: const Color(0x85101613),
+                                  child: Center(
+                                    child: Column(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        Text(
+                                          switch (phase) {
+                                            DuelPhase.ready => 'TAKE THE CHALLENGE\nTO UNLOCK CONTACT DETAILS',
+                                            DuelPhase.won =>
+                                              'CHALLENGE CLEARED',
+                                            _ => 'DEFEATED',
+                                          },
+                                          textAlign: TextAlign.center,
+                                          style: TextStyle(
+                                            fontFamily: 'Share Tech Mono',
+                                            fontSize:
+                                                (MediaQuery.sizeOf(context)
+                                                            .width /
+                                                        28)
+                                                    .clamp(14, 38),
+                                            color: const Color(0xffffe6b1),
                                           ),
                                         ),
-                                      ),
+                                        const SizedBox(height: 8),
+                                        SizedBox(
+                                          height: 44,
+                                          child: armed
+                                              ? FilledButton(
+                                                  onPressed: continueScreen,
+                                                  child: Text(switch (phase) {
+                                                    DuelPhase.won =>
+                                                      'Continue to contacts',
+                                                    DuelPhase.lost =>
+                                                      'Try again',
+                                                    _ => 'Start challenge',
+                                                  }),
+                                                )
+                                              : null,
+                                        ),
+                                      ],
                                     ),
                                   ),
                                 ),
@@ -215,8 +292,53 @@ class _CardPageState extends State<CardPage> {
                                       ),
                                       child: ValueListenableBuilder(
                                         valueListenable: game.status,
-                                        builder: (_, s, _) =>
-                                            Text(s, style: caption),
+                                        builder: (_, s, _) => Column(
+                                          crossAxisAlignment:
+                                              CrossAxisAlignment.start,
+                                          children: [
+                                            Semantics(
+                                              label:
+                                                  'Player HP ${game.lives} of 5',
+                                              child: Row(
+                                                mainAxisSize: MainAxisSize.min,
+                                                children: [
+                                                  const Text(
+                                                    'HP  ',
+                                                    style: TextStyle(
+                                                      fontFamily:
+                                                          'Share Tech Mono',
+                                                      fontWeight:
+                                                          FontWeight.bold,
+                                                    ),
+                                                  ),
+                                                  for (int i = 0; i < 5; i++)
+                                                    Padding(
+                                                      padding:
+                                                          const EdgeInsets.only(
+                                                            right: 3,
+                                                          ),
+                                                      child: Icon(
+                                                        i < game.lives
+                                                            ? Icons.favorite
+                                                            : Icons
+                                                                  .favorite_border,
+                                                        size: 19,
+                                                        color: i < game.lives
+                                                            ? const Color(
+                                                                0xffff8279,
+                                                              )
+                                                            : muted,
+                                                      ),
+                                                    ),
+                                                ],
+                                              ),
+                                            ),
+                                            Text(
+                                              'Sentinels  ${game.bosses.map((b) => b.health).join(" + ")}',
+                                              style: caption,
+                                            ),
+                                          ],
+                                        ),
                                       ),
                                     ),
                                   ),
@@ -242,13 +364,6 @@ class _CardPageState extends State<CardPage> {
                                     ),
                                   ),
                                 ),
-                              if (phase == DuelPhase.won)
-                                Center(
-                                  child: FilledButton(
-                                    onPressed: openContacts,
-                                    child: const Text('View contacts'),
-                                  ),
-                                ),
                             ],
                           ),
                         ),
@@ -258,12 +373,21 @@ class _CardPageState extends State<CardPage> {
                           spacing: 16,
                           runSpacing: 6,
                           children: [
-                            for (final entry in const {
-                              '← →': 'Move',
-                              'Space': 'Jump',
-                              'X': 'Dash',
-                              'Z': 'Strike',
-                            }.entries)
+                            for (final entry
+                                in (usingPad
+                                        ? const {
+                                            'Stick / D-pad': 'Move',
+                                            'A / ×': 'Jump ×2',
+                                            'RB / R1': 'Dash',
+                                            'X / □': 'Strike',
+                                          }
+                                        : const {
+                                            '← →': 'Move',
+                                            'Space': 'Jump ×2',
+                                            'X': 'Dash',
+                                            'Z': 'Strike',
+                                          })
+                                    .entries)
                               Row(
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
@@ -339,11 +463,8 @@ class ContactsPage extends StatelessWidget {
                     backgroundImage: AssetImage('assets/profile.png'),
                   ),
                   const SizedBox(height: 20),
-                  Text(
-                    'Andrii Komarychev',
-                    style: display.copyWith(fontSize: 44),
-                  ),
-                  const Text('Flutter developer'),
+                  Text('Andrii', style: display.copyWith(fontSize: 44)),
+                  const Text('Lead Product Engineer (Mobile & Backend)'),
                   const SizedBox(height: 24),
                   Wrap(
                     spacing: 12,

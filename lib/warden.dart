@@ -147,11 +147,15 @@ class Warden extends FlameGame {
   double immunity = 0, jumpHold = 0, remainder = 0;
   int lives = 5, swing = 0;
   bool airDash = true;
+  bool airJump = true;
+  int wingStep = -1;
+  double swingFacing = 1;
   bool get playing =>
       phase.value == DuelPhase.solo || phase.value == DuelPhase.pair;
   bool get grounded => y >= floor;
   Rect get player => Rect.fromLTWH(x - 7, y - 16, 14, 16);
-  Rect get blade => Rect.fromLTWH(facing > 0 ? x + 4 : x - 31, y - 18, 27, 21);
+  Rect get blade =>
+      Rect.fromLTWH(swingFacing > 0 ? x + 4 : x - 31, y - 18, 27, 21);
 
   void report() {
     status.value =
@@ -169,7 +173,8 @@ class Warden extends FlameGame {
     immunity = jumpHold = remainder = 0;
     lives = 5;
     swing = 0;
-    airDash = true;
+    airDash = airJump = true;
+    wingStep = -1;
     bosses
       ..clear()
       ..add(Sentinel(0, 1, .65, 4));
@@ -180,7 +185,7 @@ class Warden extends FlameGame {
   void input(Control key, bool down) {
     if (!down) {
       held.remove(key);
-      if (key == Control.jump && vy < 0) {
+      if (key == Control.jump && vy < 0 && wingStep < 0) {
         jumpHold = math.max(0, jumpHold - 5 * tick);
         if (jumpHold == 0) vy = math.max(vy, -3 * pixelsPerUnit);
       }
@@ -191,8 +196,13 @@ class Warden extends FlameGame {
       vy = -jumpSpeed;
       jumpHold = 9 * tick;
       y -= .001;
+    } else if (key == Control.jump && !grounded && airJump && dashTime <= 0) {
+      airJump = false;
+      wingStep = 0;
+      jumpHold = 0;
     }
     if (key == Control.dash && dashCooldown <= 0 && (grounded || airDash)) {
+      wingStep = -1;
       dashTime = .25;
       dashCooldown = .6;
       jumpHold = 0;
@@ -200,6 +210,7 @@ class Warden extends FlameGame {
       if (!grounded) airDash = false;
     }
     if (key == Control.strike && strikeCooldown <= 0) {
+      swingFacing = facing;
       strikeTime = .17;
       strikeCooldown = .41;
       swing++;
@@ -237,11 +248,15 @@ class Warden extends FlameGame {
       if (jumpHold > 0 && jumpHold <= tick && !held.contains(Control.jump)) {
         vy = math.max(vy, -3 * pixelsPerUnit);
       }
+      // Monarch Wings applies 1.1 times the jump velocity on steps 4 through 9.
+      if (wingStep >= 4) vy = -jumpSpeed * 1.1;
+      if (wingStep >= 0 && ++wingStep > 9) wingStep = -1;
       if (jumpHold <= 0) vy = math.min(terminalSpeed, vy + gravity * tick);
       y = math.min(floor, y + vy * tick);
       if (grounded) {
         vy = 0;
-        airDash = true;
+        airDash = airJump = true;
+        wingStep = -1;
       }
     }
     if (grounded && (x < ledgeLeft || x > ledgeRight)) {
@@ -386,21 +401,15 @@ class Warden extends FlameGame {
         line(Offset(outer, h - 3), Offset(edge, h), 0xff777d67, 1.5);
       }
     }
-    // Offset visor and pointed brow keep the facing readable in silhouette.
-    void visor(double cx, double cy, int direction, double radius) {
-      final front = cx + direction * radius;
-      final brow = Path()
-        ..moveTo(front - direction * 5, cy - radius * .55)
-        ..lineTo(front + direction * 3, cy - radius * .4)
-        ..lineTo(front, cy)
-        ..close();
-      canvas.drawPath(brow, paint..color = const Color(0xfff2e6c8));
-      line(
-        Offset(front - direction * 5, cy - 1),
-        Offset(front, cy - 1),
-        0xff121916,
-        2,
-      );
+    void eyes(double cx, double cy, int direction, double radius) {
+      canvas.save();
+      canvas.translate(cx, cy);
+      canvas.scale(direction * radius / 19, radius / 19);
+      box(const Rect.fromLTWH(-3, -5, 6, 6), 0xff183431);
+      box(const Rect.fromLTWH(8, -8, 8, 10), 0xff183431);
+      box(const Rect.fromLTWH(1, -4, 2, 3), 0xfffff1b7);
+      box(const Rect.fromLTWH(13, -6, 3, 5), 0xfffff1b7);
+      canvas.restore();
     }
 
     // The two waiting opponents can be seen before they enter the arena.
@@ -417,7 +426,7 @@ class Warden extends FlameGame {
             .6,
           )!.toARGB32(),
         );
-        visor(seatX, 51, seatX > x ? -1 : 1, 7);
+        eyes(seatX, 51, seatX > x ? -1 : 1, 7);
       }
     }
     for (final start in [wallWidth, ledgeRight]) {
@@ -453,15 +462,33 @@ class Warden extends FlameGame {
       }
       box(b.body, color);
       final direction = b.move == Move.plunge ? (x < b.x ? -1 : 1) : b.side;
-      visor(b.x, b.y, direction, bossRadius);
+      eyes(b.x, b.y, direction, bossRadius);
       final shot = b.projectile;
       if (shot != null) box(shot, color);
     }
     if (immunity <= 0 || (immunity * 12).floor().isEven) {
       box(player, 0xffa4eddf);
-      visor(x, player.center.dy, facing.toInt(), 7);
+      eyes(x, player.center.dy, facing.toInt(), 7);
     }
-    if (strikeTime > 0) box(blade, 0xffffe9b0);
+    if (strikeTime > 0) {
+      final progress = (1 - strikeTime / .17).clamp(0.0, 1.0);
+      canvas.save();
+      canvas.translate(x, y - 8);
+      canvas.scale(swingFacing, 1);
+      canvas.rotate(-.6 + progress * 1.2);
+      final slash = Path()
+        ..moveTo(6, -17)
+        ..quadraticBezierTo(45, -6, 10, 18)
+        ..quadraticBezierTo(32, -2, 6, -17)
+        ..close();
+      canvas.drawPath(
+        slash,
+        Paint()
+          ..color = const Color(0xffffe9b0)
+              .withValues(alpha: 1 - progress * .6),
+      );
+      canvas.restore();
+    }
     canvas.restore();
   }
 }

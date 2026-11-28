@@ -17,12 +17,39 @@ void main() {
     final widget = tester.widget<GameWidget<Warden>>(
       find.byType(GameWidget<Warden>),
     );
+    expect(widget.game!.phase.value, DuelPhase.ready);
+    await tester.pump(const Duration(seconds: 1));
+    await tester.sendKeyEvent(LogicalKeyboardKey.keyQ);
+    await tester.pump();
+    expect(widget.game!.phase.value, DuelPhase.solo);
+    expect(find.byIcon(Icons.favorite), findsNWidgets(5));
+    widget.game!.takeHit();
+    await tester.pump();
+    expect(find.byIcon(Icons.favorite), findsNWidgets(4));
+    widget.game!.phase.value = DuelPhase.lost;
+    await tester.pump();
+    await tester.sendKeyEvent(LogicalKeyboardKey.keyQ);
+    expect(widget.game!.phase.value, DuelPhase.lost);
+    await tester.pump(const Duration(seconds: 1));
+    await tester.tap(find.text('Try again'));
+    await tester.pump();
     expect(widget.game!.phase.value, DuelPhase.solo);
     widget.game!.phase.value = DuelPhase.won;
     await tester.pump();
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 400));
+    expect(find.text('Continue to contacts'), findsNothing);
+    await tester.sendKeyEvent(LogicalKeyboardKey.keyQ);
+    expect(find.text('Contact details'), findsNothing);
+    await tester.pump(const Duration(milliseconds: 600));
+    await tester.tap(find.text('Continue to contacts'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
     expect(find.text('Contact details'), findsOneWidget);
+    expect(
+      find.text('Lead Product Engineer (Mobile & Backend)'),
+      findsOneWidget,
+    );
     expect(find.text('LinkedIn'), findsOneWidget);
     expect(find.text('GitHub'), findsOneWidget);
     expect(
