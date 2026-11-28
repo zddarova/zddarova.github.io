@@ -104,14 +104,16 @@ class _CardPageState extends State<CardPage>
 
   Future<void> openContacts() async {
     contactsOpen = true;
-    await Navigator.of(context).push(
-      MaterialPageRoute<void>(
+    final replay = await Navigator.of(context).push<bool>(
+      MaterialPageRoute<bool>(
         settings: const RouteSettings(name: '/contacts'),
         builder: (_) => const ContactsPage(),
       ),
     );
     contactsOpen = false;
-    if (mounted) arenaFocus.requestFocus();
+    if (!mounted) return;
+    if (replay == true) game.start();
+    arenaFocus.requestFocus();
   }
 
   void pollPad(Duration _) {
@@ -207,7 +209,12 @@ class _CardPageState extends State<CardPage>
                     setState(() => usingPad = false);
                   }
                   if (!game.playing && event is KeyDownEvent) {
-                    continueScreen();
+                    if (event.logicalKey == LogicalKeyboardKey.keyR &&
+                        game.phase.value == DuelPhase.won) {
+                      if (armed) game.start();
+                    } else {
+                      continueScreen();
+                    }
                     return KeyEventResult.handled;
                   }
                   final key = keys[event.logicalKey];
@@ -258,18 +265,40 @@ class _CardPageState extends State<CardPage>
                                           ),
                                         ),
                                         const SizedBox(height: 8),
-                                        SizedBox(
-                                          height: 44,
+                                        ConstrainedBox(
+                                          constraints: const BoxConstraints(
+                                            minHeight: 44,
+                                          ),
                                           child: armed
-                                              ? FilledButton(
-                                                  onPressed: continueScreen,
-                                                  child: Text(switch (phase) {
-                                                    DuelPhase.won =>
-                                                      'Continue to contacts',
-                                                    DuelPhase.lost =>
-                                                      'Try again',
-                                                    _ => 'Start challenge',
-                                                  }),
+                                              ? Wrap(
+                                                  alignment:
+                                                      WrapAlignment.center,
+                                                  spacing: 8,
+                                                  children: [
+                                                    FilledButton(
+                                                      onPressed: continueScreen,
+                                                      child: Text(
+                                                        switch (phase) {
+                                                          DuelPhase.won => 'Continue to contacts',
+                                                          DuelPhase.lost =>
+                                                            'Try again',
+                                                          _ =>
+                                                            'Start challenge',
+                                                        },
+                                                      ),
+                                                    ),
+                                                    if (phase == DuelPhase.won)
+                                                      OutlinedButton(
+                                                        onPressed: () {
+                                                          game.start();
+                                                          arenaFocus
+                                                              .requestFocus();
+                                                        },
+                                                        child: const Text(
+                                                          'Play again (R)',
+                                                        ),
+                                                      ),
+                                                  ],
                                                 )
                                               : null,
                                         ),
@@ -332,10 +361,6 @@ class _CardPageState extends State<CardPage>
                                                     ),
                                                 ],
                                               ),
-                                            ),
-                                            Text(
-                                              'Sentinels  ${game.bosses.map((b) => b.health).join(" + ")}',
-                                              style: caption,
                                             ),
                                           ],
                                         ),
@@ -442,55 +467,78 @@ class ContactsPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: const Text('Contact details')),
-      body: SafeArea(
-        child: Center(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.all(24),
-            child: Container(
-              constraints: const BoxConstraints(maxWidth: 480),
-              padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 40),
-              decoration: const BoxDecoration(
-                color: panel,
-                border: Border(top: BorderSide(color: accent, width: 3)),
-              ),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  const CircleAvatar(
-                    radius: 60,
-                    backgroundImage: AssetImage('assets/profile.png'),
+    void replay() => Navigator.of(context).pop(true);
+    return CallbackShortcuts(
+      bindings: {
+        const SingleActivator(LogicalKeyboardKey.keyR, includeRepeats: false):
+            replay,
+      },
+      child: Focus(
+        autofocus: true,
+        child: Scaffold(
+          appBar: AppBar(title: const Text('Contact details')),
+          body: SafeArea(
+            child: Center(
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.all(24),
+                child: Container(
+                  constraints: const BoxConstraints(maxWidth: 480),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 28,
+                    vertical: 40,
                   ),
-                  const SizedBox(height: 20),
-                  Text('Andrii K', style: display.copyWith(fontSize: 44)),
-                  const Text('Lead Product Engineer (Mobile & Backend)'),
-                  const SizedBox(height: 24),
-                  Wrap(
-                    spacing: 12,
-                    runSpacing: 8,
-                    alignment: WrapAlignment.center,
+                  decoration: const BoxDecoration(
+                    color: panel,
+                    border: Border(top: BorderSide(color: accent, width: 3)),
+                  ),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
                     children: [
-                      FilledButton(
-                        onPressed: () => unawaited(
-                          launchUrl(
-                            Uri.https(
-                              'www.linkedin.com',
-                              '/in/andrii-komarychev',
-                            ),
-                          ),
-                        ),
-                        child: const Text('LinkedIn'),
+                      const CircleAvatar(
+                        radius: 60,
+                        backgroundImage: AssetImage('assets/profile.png'),
                       ),
-                      OutlinedButton(
-                        onPressed: () => unawaited(
-                          launchUrl(Uri.https('github.com', '/zddarova')),
-                        ),
-                        child: const Text('GitHub'),
+                      const SizedBox(height: 28),
+                      Text('Andrii K', style: display.copyWith(fontSize: 44)),
+                      const SizedBox(height: 12),
+                      const Text(
+                        'Lead Product Engineer (Mobile & Backend)',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(height: 1.45, color: muted),
+                      ),
+                      const SizedBox(height: 30),
+                      Wrap(
+                        spacing: 12,
+                        runSpacing: 8,
+                        alignment: WrapAlignment.center,
+                        children: [
+                          FilledButton(
+                            onPressed: () => unawaited(
+                              launchUrl(
+                                Uri.https(
+                                  'www.linkedin.com',
+                                  '/in/andrii-komarychev',
+                                ),
+                              ),
+                            ),
+                            child: const Text('LinkedIn'),
+                          ),
+                          OutlinedButton(
+                            onPressed: () => unawaited(
+                              launchUrl(Uri.https('github.com', '/zddarova')),
+                            ),
+                            child: const Text('GitHub'),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 16),
+                      TextButton(
+                        onPressed: replay,
+                        child: const Text('Play again (R)'),
                       ),
                     ],
                   ),
-                ],
+                ),
               ),
             ),
           ),

@@ -60,6 +60,16 @@ void main() {
       ),
       findsOneWidget,
     );
+    await tester.sendKeyEvent(LogicalKeyboardKey.keyR);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(widget.game!.phase.value, DuelPhase.solo);
+    expect(widget.game!.lives, 5);
+    widget.game!.phase.value = DuelPhase.won;
+    await tester.pump(const Duration(seconds: 1));
+    await tester.tap(find.text('Play again (R)'));
+    await tester.pump();
+    expect(widget.game!.phase.value, DuelPhase.solo);
     await tester.pumpWidget(const SizedBox());
   });
 }

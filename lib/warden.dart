@@ -429,6 +429,15 @@ class Warden extends FlameGame {
         eyes(seatX, 51, seatX > x ? -1 : 1, 7);
       }
     }
+    // Empty fourth perch: the snapped outer section hangs below the intact row.
+    final brokenX = arenaWidth / 2 + 2 * 42;
+    box(Rect.fromLTWH(brokenX - 12, 58, 9, 4), 0xff45535a);
+    line(Offset(brokenX - 4, 60), Offset(brokenX + 1, 65), 0xff91876d, 1.2);
+    canvas.save();
+    canvas.translate(brokenX + 1, 64);
+    canvas.rotate(.43);
+    box(const Rect.fromLTWH(0, 0, 12, 4), 0xff45535a);
+    canvas.restore();
     for (final start in [wallWidth, ledgeRight]) {
       for (double i = 0; i < ledgeLeft - wallWidth; i += 9) {
         final spike = Path()
