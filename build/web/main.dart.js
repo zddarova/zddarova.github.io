@@ -36717,7 +36717,7 @@ return s.f=!s.f},
 $S:0}
 A.o7.prototype={
 R(a){var s=null,r=t.E
-return A.aiG(new A.ri(B.Nv,new A.L_(s,s,1/0,56),s),s,A.adR(!0,A.rG(A.aiN(A.C2(s,A.QD(A.c([B.yM,B.Jl,A.pC("Andrii",B.M8.a4q(44),s),B.Nu,B.Jm,A.aek(B.fz,A.c([A.ah_(B.Nt,new A.QR()),new A.Eu(new A.QS(),s,s,s,s,s,s,!1,s,s,B.Nw,s)],r),8,12)],r),B.aZ,B.b4,B.cg),B.H,s,B.xl,B.xm,s,s,s,B.Aw,s,s,s),B.Av),s,s),!0))}}
+return A.aiG(new A.ri(B.Nv,new A.L_(s,s,1/0,56),s),s,A.adR(!0,A.rG(A.aiN(A.C2(s,A.QD(A.c([B.yM,B.Jl,A.pC("Andrii K",B.M8.a4q(44),s),B.Nu,B.Jm,A.aek(B.fz,A.c([A.ah_(B.Nt,new A.QR()),new A.Eu(new A.QS(),s,s,s,s,s,s,!1,s,s,B.Nw,s)],r),8,12)],r),B.aZ,B.b4,B.cg),B.H,s,B.xl,B.xm,s,s,s,B.Aw,s,s,s),B.Av),s,s),!0))}}
 A.QR.prototype={
 $0(){A.abW(A.ak3("https","www.linkedin.com","/in/andrii-komarychev",null))
 return null},

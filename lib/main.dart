@@ -463,7 +463,7 @@ class ContactsPage extends StatelessWidget {
                     backgroundImage: AssetImage('assets/profile.png'),
                   ),
                   const SizedBox(height: 20),
-                  Text('Andrii', style: display.copyWith(fontSize: 44)),
+                  Text('Andrii K', style: display.copyWith(fontSize: 44)),
                   const Text('Lead Product Engineer (Mobile & Backend)'),
                   const SizedBox(height: 24),
                   Wrap(

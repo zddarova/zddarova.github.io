@@ -46,6 +46,7 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 400));
     expect(find.text('Contact details'), findsOneWidget);
+    expect(find.text('Andrii K'), findsOneWidget);
     expect(
       find.text('Lead Product Engineer (Mobile & Backend)'),
       findsOneWidget,
