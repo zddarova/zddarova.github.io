@@ -98,7 +98,9 @@ final duelProvider = Provider.autoDispose<Duel>((ref) {
       ref.read(unlockNoticeProvider.notifier).clear();
       ref.read(scoreProvider).start();
     }
-    if (game.phase.value == DuelPhase.pair) ref.read(scoreProvider).enterPair();
+    if (game.phase.value == DuelPhase.pair) {
+      ref.read(scoreProvider).enterPair(trueMode: game.trueMode);
+    }
     if (game.phase.value == DuelPhase.won &&
         !game.tookDamage &&
         !game.trueMode &&

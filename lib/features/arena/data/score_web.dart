@@ -3,37 +3,23 @@ import 'dart:js_interop';
 import 'package:web/web.dart' as web;
 
 class ArenaScore {
-  final _layers = ['pulse', 'counterpoint']
-      .map(
-        (name) => web.HTMLAudioElement()
-          ..src = 'audio/$name.mp3'
-          ..loop = true,
-      )
-      .toList();
+  final _player = web.HTMLAudioElement()
+    ..loop = true
+    ..volume = .48;
 
-  void start() {
-    _layers.first.volume = .48;
-    _layers.last.volume = 0;
-    for (final layer in _layers) {
-      layer.currentTime = 0;
-      layer.play().toDart.catchError((Object _) => null);
-    }
+  void start() => _play('pulse', 0);
+
+  void enterPair({required bool trueMode}) {
+    _play(trueMode ? 'trio' : 'duet', _player.currentTime.toDouble());
   }
 
-  void enterPair() {
-    _layers.last.currentTime = _layers.first.currentTime;
-    _layers.last.volume = .48;
+  void _play(String track, double position) {
+    _player.src = 'audio/$track.mp3';
+    _player.load();
+    _player.currentTime = position;
+    _player.play().toDart.catchError((Object _) => null);
   }
 
-  void setMuted(bool muted) {
-    for (final layer in _layers) {
-      layer.muted = muted;
-    }
-  }
-
-  void dispose() {
-    for (final layer in _layers) {
-      layer.pause();
-    }
-  }
+  void setMuted(bool muted) => _player.muted = muted;
+  void dispose() => _player.pause();
 }
