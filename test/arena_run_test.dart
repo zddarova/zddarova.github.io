@@ -9,8 +9,8 @@ void main() {
         ..sort((a, b) => (a.x - game.x).abs().compareTo((b.x - game.x).abs()));
       final target = enemies.firstOrNull;
       final distance = target == null ? 0.0 : target.x - game.x;
-      game.input(Control.left, distance < -26);
-      game.input(Control.right, distance > 26);
+      game.input(Control.left, distance < -26 && game.x > ledgeLeft + 4);
+      game.input(Control.right, distance > 26 && game.x < ledgeRight - 4);
       game.input(Control.strike, frame.isEven && distance.abs() < 38);
       final danger = enemies.any(
         (b) =>

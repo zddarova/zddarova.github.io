@@ -12,6 +12,7 @@ enum Control { left, right, jump, dash, strike }
 
 const floor = 194.0;
 const arenaWidth = 384.0;
+const wallWidth = 9.0;
 const ledgeLeft = 54.0;
 const ledgeRight = arenaWidth - ledgeLeft;
 const bossRadius = 10.0;
@@ -44,6 +45,8 @@ class Sentinel {
   bool get visible => delay <= 0 && health > 0 && !finished;
   double get entry =>
       side == 1 ? ledgeLeft + bossRadius : ledgeRight - bossRadius;
+  double get castX =>
+      side == 1 ? wallWidth + bossRadius : arenaWidth - wallWidth - bossRadius;
   double get windup => switch (move) {
     Move.rush => .54,
     Move.plunge => .62,
@@ -62,7 +65,7 @@ class Sentinel {
       ledgeLeft + bossRadius,
       ledgeRight - bossRadius,
     ),
-    Move.cast => entry,
+    Move.cast => castX,
   };
   double get y => switch (move) {
     Move.plunge => 54 + (floor - bossRadius - 54) * flight,
@@ -79,7 +82,11 @@ class Sentinel {
     final swing = math.sin(flight * math.pi);
     return Rect.fromCenter(
       center: Offset(
-        entry + side * swing * rushDistance * (overheadVolley ? .5 : .84),
+        castX +
+            side *
+                swing *
+                (arenaWidth - 2 * (wallWidth + bossRadius)) *
+                (overheadVolley ? .5 : .84),
         overheadVolley
             ? floor - 21 - 20 * swing
             : floor - 20 - 26 * math.sin(flight * 2 * math.pi),
@@ -223,8 +230,8 @@ class Warden extends FlameGame {
         (held.contains(Control.left) ? 1 : 0);
     if (dashTime <= 0 && dir != 0) facing = dir.toDouble();
     x = (x + (dashTime > 0 ? facing * dashSpeed : dir * runSpeed) * tick).clamp(
-      8,
-      arenaWidth - 8,
+      wallWidth + 7,
+      arenaWidth - wallWidth - 7,
     );
     if (dashTime <= 0) {
       if (jumpHold > 0 && jumpHold <= tick && !held.contains(Control.jump)) {
@@ -362,9 +369,9 @@ class Warden extends FlameGame {
       }
     }
     // The inner face meets the side of a sentinel in its wall-cast pose.
-    for (final edge in [ledgeLeft, ledgeRight]) {
-      final inward = edge == ledgeLeft ? 1 : -1;
-      final outer = edge - inward * 8;
+    for (final edge in [wallWidth, arenaWidth - wallWidth]) {
+      final inward = edge == wallWidth ? 1 : -1;
+      final outer = edge - inward * wallWidth;
       box(
         Rect.fromLTRB(
           math.min(outer, edge),
@@ -413,8 +420,8 @@ class Warden extends FlameGame {
         visor(seatX, 51, seatX > x ? -1 : 1, 7);
       }
     }
-    for (final start in [0.0, ledgeRight]) {
-      for (double i = 0; i < ledgeLeft; i += 9) {
+    for (final start in [wallWidth, ledgeRight]) {
+      for (double i = 0; i < ledgeLeft - wallWidth; i += 9) {
         final spike = Path()
           ..moveTo(start + i, floor + 12)
           ..lineTo(start + i + 4.5, floor)
