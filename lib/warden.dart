@@ -12,6 +12,11 @@ enum Control { left, right, jump, dash, strike }
 
 const floor = 194.0;
 const arenaWidth = 384.0;
+const ledgeLeft = 54.0;
+const ledgeRight = arenaWidth - ledgeLeft;
+const bossRadius = 10.0;
+const rushDistance = ledgeRight - ledgeLeft - 2 * bossRadius;
+const bossColors = [0xfff3ac66, 0xffed808d, 0xffac91ea];
 // One Unity world unit occupies 16 logical pixels in this arena.
 const pixelsPerUnit = 16.0;
 const runSpeed = 8.3 * pixelsPerUnit;
@@ -33,25 +38,44 @@ class Sentinel {
   int lastHit = -1;
   Move get move => Move.values[(sequence + id) % Move.values.length];
   bool get visible => delay <= 0 && health > 0;
-  double get entry => side == 1 ? 18 : arenaWidth - 18;
-  double get flight => ((elapsed - .45) / .83).clamp(0, 1);
+  double get entry =>
+      side == 1 ? ledgeLeft + bossRadius : ledgeRight - bossRadius;
+  double get windup => switch (move) {
+    Move.rush => .54,
+    Move.plunge => .62,
+    Move.cast => .58,
+  };
+  double get travel => switch (move) {
+    Move.rush => 1.04,
+    Move.plunge => .38,
+    Move.cast => 1.52,
+  };
+  double get recovery => move == Move.plunge ? .76 : .68;
+  double get flight => ((elapsed - windup) / travel).clamp(0, 1);
   double get x => switch (move) {
-    Move.rush => entry + side * flight * (arenaWidth - 36),
-    Move.plunge => target,
+    Move.rush => entry + side * flight * rushDistance,
+    Move.plunge => target.clamp(
+      ledgeLeft + bossRadius,
+      ledgeRight - bossRadius,
+    ),
     Move.cast => entry,
   };
   double get y => switch (move) {
-    Move.plunge => 30 + (floor - 42) * ((elapsed - .45) / .31).clamp(0, 1),
+    Move.plunge => 54 + (floor - bossRadius - 54) * flight,
     Move.cast => floor - 24,
-    Move.rush => floor - 12,
+    Move.rush => floor - bossRadius,
   };
-  Rect get body => Rect.fromCenter(center: Offset(x, y), width: 24, height: 24);
+  Rect get body => Rect.fromCenter(
+    center: Offset(x, y),
+    width: bossRadius * 2,
+    height: bossRadius * 2,
+  );
   Rect? get projectile {
-    if (move != Move.cast || elapsed < .45 || flight >= 1) return null;
+    if (move != Move.cast || elapsed < windup || flight >= 1) return null;
     final swing = math.sin(flight * math.pi);
     return Rect.fromCenter(
       center: Offset(
-        entry + side * swing * 265,
+        entry + side * swing * rushDistance * .84,
         floor - 20 - 26 * math.sin(flight * 2 * math.pi),
       ),
       width: 9,
@@ -66,7 +90,7 @@ class Sentinel {
       return;
     }
     elapsed += dt;
-    if (elapsed >= 1.58) {
+    if (elapsed >= windup + travel + recovery) {
       elapsed = 0;
       delay = .25;
       side *= -1;
@@ -93,7 +117,7 @@ class Warden extends FlameGame {
 
   void report() {
     status.value =
-        'Жизни $lives/5    ·    Броня ${bosses.map((b) => b.health).join(" + ")}';
+        'Health $lives/5    ·    Sentinel health ${bosses.map((b) => b.health).join(" + ")}';
   }
 
   void start() {
@@ -154,6 +178,13 @@ class Warden extends FlameGame {
     }
   }
 
+  void takeHit() {
+    lives--;
+    immunity = 1.15;
+    if (lives == 0) phase.value = DuelPhase.lost;
+    report();
+  }
+
   void step() {
     final dir =
         (held.contains(Control.right) ? 1 : 0) -
@@ -174,6 +205,12 @@ class Warden extends FlameGame {
         airDash = true;
       }
     }
+    if (grounded && (x < ledgeLeft || x > ledgeRight)) {
+      x = x < ledgeLeft ? ledgeLeft + 30 : ledgeRight - 30;
+      dashTime = 0;
+      if (immunity <= 0) takeHit();
+      if (!playing) return;
+    }
     for (final b in bosses.where((b) => b.health > 0)) {
       b.advance(tick, x);
       if (!b.visible) continue;
@@ -184,22 +221,20 @@ class Warden extends FlameGame {
         if (b.health == 0) continue;
       }
       if (immunity <= 0 &&
-          ((b.elapsed >= .45 && player.overlaps(b.body)) ||
+          ((b.elapsed >= b.windup && player.overlaps(b.body)) ||
               (b.projectile?.overlaps(player) ?? false))) {
-        lives--;
-        immunity = 1.15;
-        report();
-        if (lives == 0) {
-          phase.value = DuelPhase.lost;
-          return;
-        }
+        takeHit();
+        if (!playing) return;
       }
     }
     if (bosses.every((b) => b.health == 0)) {
       if (phase.value == DuelPhase.solo) {
         bosses
           ..clear()
-          ..addAll([Sentinel(1, -1, 1, 3), Sentinel(2, 1, 1.75, 3)]);
+          ..addAll([
+            Sentinel(1, -1, 0, 3)..target = x,
+            Sentinel(2, 1, 0, 3)..elapsed = -.45,
+          ]);
         phase.value = DuelPhase.pair;
         report();
       } else {
@@ -234,11 +269,40 @@ class Warden extends FlameGame {
       box(Rect.fromLTWH(12 + i * 45, 22, 6, 172), 0xff1c2c35);
       box(Rect.fromLTWH(9 + i * 45, 20, 12, 4), 0xff2d4146);
     }
-    box(const Rect.fromLTWH(0, floor, arenaWidth, 22), 0xff354b50);
-    box(const Rect.fromLTWH(0, floor, arenaWidth, 2), 0xffb7aa82);
+    // The two waiting opponents can be seen before they enter the arena.
+    for (var i = 0; i < 3; i++) {
+      final seatX = arenaWidth / 2 + (i - 1) * 42;
+      box(Rect.fromLTWH(seatX - 12, 58, 24, 4), 0xff45535a);
+      if (phase.value == DuelPhase.ready ||
+          (phase.value == DuelPhase.solo && i > 0)) {
+        box(
+          Rect.fromLTWH(seatX - 7, 44, 14, 14),
+          Color.lerp(
+            const Color(0xff101c25),
+            Color(bossColors[i]),
+            .6,
+          )!.toARGB32(),
+        );
+      }
+    }
+    for (final start in [0.0, ledgeRight]) {
+      for (double i = 0; i < ledgeLeft; i += 9) {
+        final spike = Path()
+          ..moveTo(start + i, floor + 12)
+          ..lineTo(start + i + 4.5, floor)
+          ..lineTo(start + i + 9, floor + 12)
+          ..close();
+        canvas.drawPath(spike, paint..color = const Color(0xffc89183));
+      }
+    }
+    box(const Rect.fromLTRB(ledgeLeft, floor, ledgeRight, 216), 0xff354b50);
+    box(
+      const Rect.fromLTRB(ledgeLeft, floor, ledgeRight, floor + 2),
+      0xffb7aa82,
+    );
     for (final b in bosses.where((b) => b.visible)) {
-      final color = [0xfff3ac66, 0xffed808d, 0xffac91ea][b.id];
-      if (b.elapsed < .45) {
+      final color = bossColors[b.id];
+      if (b.elapsed < b.windup) {
         if (b.move == Move.plunge) {
           box(Rect.fromLTWH(b.x - 12, floor - 2, 24, 2), color);
         }

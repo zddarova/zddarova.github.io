@@ -24,7 +24,27 @@ class CardPage extends StatefulWidget {
 
 class _CardPageState extends State<CardPage> {
   final game = Warden();
-  final profile = Uri.https('github.com', '/zddarova');
+  @override
+  void initState() {
+    super.initState();
+    game.phase.addListener(onPhaseChanged);
+  }
+
+  void onPhaseChanged() {
+    if (game.phase.value != DuelPhase.won) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && game.phase.value == DuelPhase.won) openContacts();
+    });
+  }
+
+  void openContacts() {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        settings: const RouteSettings(name: '/contacts'),
+        builder: (_) => const ContactsPage(),
+      ),
+    );
+  }
 
   final arenaFocus = FocusNode();
   static final keys = {
@@ -37,6 +57,7 @@ class _CardPageState extends State<CardPage> {
 
   @override
   void dispose() {
+    game.phase.removeListener(onPhaseChanged);
     arenaFocus.dispose();
     super.dispose();
   }
@@ -91,48 +112,48 @@ class _CardPageState extends State<CardPage> {
                           'Andrii',
                           style: TextStyle(fontSize: 40, fontFamily: 'serif'),
                         ),
-                        const Text('Flutter-разработчик'),
+                        const Text('Flutter developer'),
                         const SizedBox(height: 16),
                         Text(switch (phase) {
-                          DuelPhase.solo => 'Первый страж',
-                          DuelPhase.pair => 'Два стража',
-                          DuelPhase.won => 'Победа',
-                          DuelPhase.lost => 'Дуэль проиграна',
-                          DuelPhase.ready => 'Арена стражей',
+                          DuelPhase.solo => 'The first sentinel',
+                          DuelPhase.pair => 'The sentinel pair',
+                          DuelPhase.won => 'Challenge cleared',
+                          DuelPhase.lost => 'Defeated',
+                          DuelPhase.ready => 'The sentinel challenge',
                         }, style: Theme.of(context).textTheme.headlineSmall),
-                        const Text(
-                          'Победи одного стража, затем пару, чтобы открыть контакт.',
-                        ),
+                        if (phase == DuelPhase.ready)
+                          const Text(
+                            'To unlock Andrii’s contact details, defeat one sentinel, then face the other two together. Stay on the platform and strike as they recover.',
+                          ),
                         AspectRatio(
                           aspectRatio: 16 / 9,
                           child: GameWidget(game: game, autofocus: false),
                         ),
+                        if (phase == DuelPhase.ready || game.playing)
+                          const Text(
+                            '← → Move   ·   Space Jump (hold for height)   ·   X Dash   ·   Z Strike',
+                          ),
                         if (game.playing) ...[
                           ValueListenableBuilder(
                             valueListenable: game.status,
                             builder: (_, s, _) => Text(s),
                           ),
-                          const SizedBox(height: 8),
-                          const Text(
-                            '← → движение   ·   Пробел прыжок   ·   X рывок   ·   Z удар',
-                          ),
-                          const SizedBox(height: 8),
+                          const SizedBox(height: 12),
                           Wrap(
                             spacing: 4,
                             runSpacing: 4,
                             children: [
                               touch(Control.left, '←'),
                               touch(Control.right, '→'),
-                              touch(Control.jump, 'Прыжок'),
-                              touch(Control.dash, 'Рывок'),
-                              touch(Control.strike, 'Удар'),
+                              touch(Control.jump, 'Jump'),
+                              touch(Control.dash, 'Dash'),
+                              touch(Control.strike, 'Strike'),
                             ],
                           ),
                         ] else if (phase == DuelPhase.won) ...[
-                          SelectableText(profile.toString()),
-                          TextButton(
-                            onPressed: () => unawaited(launchUrl(profile)),
-                            child: const Text('Открыть GitHub'),
+                          FilledButton(
+                            onPressed: openContacts,
+                            child: const Text('View contacts'),
                           ),
                         ] else
                           FilledButton(
@@ -142,8 +163,8 @@ class _CardPageState extends State<CardPage> {
                             },
                             child: Text(
                               phase == DuelPhase.lost
-                                  ? 'Попробовать ещё'
-                                  : 'Начать дуэль',
+                                  ? 'Try again'
+                                  : 'Start challenge',
                             ),
                           ),
                       ],
@@ -151,6 +172,64 @@ class _CardPageState extends State<CardPage> {
                   },
                 ),
               ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class ContactsPage extends StatelessWidget {
+  const ContactsPage({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: const Text('Contact details')),
+      body: SafeArea(
+        child: Center(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.all(24),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const CircleAvatar(
+                  radius: 60,
+                  backgroundImage: AssetImage('assets/profile.png'),
+                ),
+                const SizedBox(height: 20),
+                Text(
+                  'Andrii Komarychev',
+                  style: Theme.of(context).textTheme.headlineMedium,
+                ),
+                const Text('Flutter developer'),
+                const SizedBox(height: 24),
+                Wrap(
+                  spacing: 12,
+                  runSpacing: 8,
+                  alignment: WrapAlignment.center,
+                  children: [
+                    FilledButton(
+                      onPressed: () => unawaited(
+                        launchUrl(
+                          Uri.https(
+                            'www.linkedin.com',
+                            '/in/andrii-komarychev',
+                          ),
+                        ),
+                      ),
+                      child: const Text('LinkedIn'),
+                    ),
+                    OutlinedButton(
+                      onPressed: () => unawaited(
+                        launchUrl(Uri.https('github.com', '/zddarova')),
+                      ),
+                      child: const Text('GitHub'),
+                    ),
+                  ],
+                ),
+              ],
             ),
           ),
         ),
