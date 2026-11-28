@@ -252,6 +252,7 @@ class _ArenaPageState extends ConsumerState<ArenaPage>
                 final touch = IgnorePointer(
                   ignoring: !game.playing,
                   child: TouchControls(
+                    active: game.playing && !widget.preview,
                     input: game.input,
                     size: layout.touchKeySize,
                   ),
