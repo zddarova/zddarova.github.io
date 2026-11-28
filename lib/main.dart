@@ -3,7 +3,7 @@ import 'dart:async';
 import 'package:flame/game.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:url_launcher/url_launcher.dart';
+import 'package:url_launcher/link.dart';
 
 import 'warden.dart';
 import 'score.dart';
@@ -263,8 +263,7 @@ class _CardPageState extends State<CardPage>
                                         Text(
                                           switch (phase) {
                                             DuelPhase.ready => 'TAKE THE CHALLENGE\nTO UNLOCK CONTACT DETAILS',
-                                            DuelPhase.won =>
-                                              'Challenge passed',
+                                            DuelPhase.won => 'Challenge passed',
                                             _ => 'DEFEATED',
                                           },
                                           textAlign: TextAlign.center,
@@ -293,7 +292,8 @@ class _CardPageState extends State<CardPage>
                                                       onPressed: continueScreen,
                                                       child: Text(
                                                         switch (phase) {
-                                                          DuelPhase.won => 'View the prize',
+                                                          DuelPhase.won =>
+                                                            'View the prize',
                                                           DuelPhase.lost =>
                                                             'Try again',
                                                           _ =>
@@ -466,71 +466,88 @@ class ContactsPage extends StatelessWidget {
       },
       child: Focus(
         autofocus: true,
-        child: Scaffold(
-          appBar: AppBar(
-            title: const Text('Contact details'),
-            actions: [musicButton],
-          ),
-          body: SafeArea(
-            child: Center(
-              child: SingleChildScrollView(
-                padding: const EdgeInsets.all(24),
-                child: Container(
-                  constraints: const BoxConstraints(maxWidth: 480),
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 28,
-                    vertical: 40,
-                  ),
-                  decoration: const BoxDecoration(
-                    color: panel,
-                    border: Border(top: BorderSide(color: accent, width: 3)),
-                  ),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      const CircleAvatar(
-                        radius: 60,
-                        backgroundImage: AssetImage('assets/profile.png'),
-                      ),
-                      const SizedBox(height: 28),
-                      Text('Andrii K', style: display.copyWith(fontSize: 44)),
-                      const SizedBox(height: 12),
-                      const Text(
-                        'Lead Product Engineer (Mobile & Backend)',
-                        textAlign: TextAlign.center,
-                        style: TextStyle(height: 1.45, color: muted),
-                      ),
-                      const SizedBox(height: 30),
-                      Wrap(
-                        spacing: 12,
-                        runSpacing: 8,
-                        alignment: WrapAlignment.center,
-                        children: [
-                          FilledButton(
-                            onPressed: () => unawaited(
-                              launchUrl(
-                                Uri.https(
-                                  'www.linkedin.com',
-                                  '/in/andrii-komarychev',
-                                ),
+        child: SelectionArea(
+          child: Scaffold(
+            appBar: AppBar(
+              title: const Text('Contact details'),
+              actions: [musicButton],
+            ),
+            body: SafeArea(
+              child: Center(
+                child: SingleChildScrollView(
+                  padding: const EdgeInsets.all(24),
+                  child: Container(
+                    constraints: const BoxConstraints(maxWidth: 480),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 28,
+                      vertical: 40,
+                    ),
+                    decoration: const BoxDecoration(
+                      color: panel,
+                      border: Border(top: BorderSide(color: accent, width: 3)),
+                    ),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const CircleAvatar(
+                          radius: 60,
+                          backgroundImage: AssetImage('assets/profile.png'),
+                        ),
+                        const SizedBox(height: 28),
+                        Text.rich(
+                          TextSpan(
+                            children: [
+                              TextSpan(
+                                text: 'Andrii K\n',
+                                style: display.copyWith(fontSize: 44),
+                              ),
+                              const TextSpan(
+                                text: '\n',
+                                style: TextStyle(fontSize: 10, height: 1.2),
+                              ),
+                              const TextSpan(
+                                text:
+                                    'Lead Product Engineer (Mobile & Backend)',
+                                style: TextStyle(height: 1.45, color: muted),
+                              ),
+                            ],
+                          ),
+                          textAlign: TextAlign.center,
+                        ),
+                        const SizedBox(height: 30),
+                        Wrap(
+                          spacing: 12,
+                          runSpacing: 8,
+                          alignment: WrapAlignment.center,
+                          children: [
+                            Link(
+                              uri: Uri.https(
+                                'www.linkedin.com',
+                                '/in/andrii-komarychev',
+                              ),
+                              target: LinkTarget.blank,
+                              builder: (_, follow) => FilledButton(
+                                onPressed: follow,
+                                child: const Text('LinkedIn'),
                               ),
                             ),
-                            child: const Text('LinkedIn'),
-                          ),
-                          OutlinedButton(
-                            onPressed: () => unawaited(
-                              launchUrl(Uri.https('github.com', '/zddarova')),
+                            Link(
+                              uri: Uri.https('github.com', '/zddarova'),
+                              target: LinkTarget.blank,
+                              builder: (_, follow) => OutlinedButton(
+                                onPressed: follow,
+                                child: const Text('GitHub'),
+                              ),
                             ),
-                            child: const Text('GitHub'),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 16),
-                      TextButton(
-                        onPressed: replay,
-                        child: const Text('Play again (R)'),
-                      ),
-                    ],
+                          ],
+                        ),
+                        const SizedBox(height: 16),
+                        TextButton(
+                          onPressed: replay,
+                          child: const Text('Play again (R)'),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
               ),
