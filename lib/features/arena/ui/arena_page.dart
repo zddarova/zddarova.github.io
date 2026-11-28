@@ -1,3 +1,6 @@
+import 'dart:math' as math;
+
+import 'touch_controls.dart';
 import 'controls_legend.dart';
 import 'duel_overlay.dart';
 
@@ -112,21 +115,6 @@ class _ArenaPageState extends ConsumerState<ArenaPage>
     super.dispose();
   }
 
-  Widget touch(Control control, String label) {
-    return Listener(
-      onPointerDown: (_) => game.input(control, true),
-      onPointerUp: (_) => game.input(control, false),
-      onPointerCancel: (_) => game.input(control, false),
-      child: Container(
-        constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
-        alignment: Alignment.center,
-        width: control == Control.left || control == Control.right ? 48 : 76,
-        color: panel,
-        child: Text(label),
-      ),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     final armed = ref.watch(screenReadyProvider);
@@ -136,119 +124,139 @@ class _ArenaPageState extends ConsumerState<ArenaPage>
     return Scaffold(
       backgroundColor: canvasColor,
       body: SafeArea(
-        child: Center(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.all(16),
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 1160),
-              child: Focus(
-                autofocus: true,
-                focusNode: arenaFocus,
-                onFocusChange: (focused) {
-                  if (!focused) game.held.clear();
-                },
-                onKeyEvent: (_, event) {
-                  if (usingPad && event is KeyDownEvent) {
-                    setState(() => usingPad = false);
-                  }
-                  if (!game.playing && event is KeyDownEvent) {
-                    if (event.logicalKey == LogicalKeyboardKey.keyT &&
-                        trueModeUnlocked) {
-                      startTrueMode();
-                    } else if (event.logicalKey == LogicalKeyboardKey.keyR &&
-                        game.phase.value == DuelPhase.won) {
-                      if (armed) game.start();
-                    } else if (game.phase.value != DuelPhase.won ||
-                        event.logicalKey == LogicalKeyboardKey.keyP) {
-                      continueScreen();
-                    }
-                    return KeyEventResult.handled;
-                  }
-                  final key = keys[event.logicalKey];
-                  if (key == null || !game.playing) {
-                    return KeyEventResult.ignored;
-                  }
-                  if (event is! KeyRepeatEvent) {
-                    game.input(key, event is KeyDownEvent);
-                  }
-                  return KeyEventResult.handled;
-                },
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    AspectRatio(
-                      aspectRatio: 16 / 9,
-                      child: Stack(
-                        fit: StackFit.expand,
-                        children: [
-                          GameWidget(game: renderer, autofocus: false),
-                          if (!game.playing)
-                            DuelOverlay(
-                              phase: phase,
-                              armed: armed,
-                              showUnlockNotice: showUnlockNotice,
-                              trueModeUnlocked: trueModeUnlocked,
-                              continueScreen: continueScreen,
-                              startTrueMode: startTrueMode,
-                              replay: () {
-                                game.start();
-                                arenaFocus.requestFocus();
-                              },
-                            ),
-                          if (game.playing)
-                            Positioned(
-                              top: 10,
-                              left: 12,
-                              child: DecoratedBox(
-                                decoration: const BoxDecoration(
-                                  color: Color(0xd0151815),
-                                ),
-                                child: Padding(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 10,
-                                    vertical: 6,
+        child: LayoutBuilder(
+          builder: (context, viewport) {
+            final platform = Theme.of(context).platform;
+            final touchLayout =
+                viewport.maxWidth < 700 ||
+                platform == TargetPlatform.iOS ||
+                platform == TargetPlatform.android ||
+                (viewport.maxHeight < 520 && viewport.maxWidth < 1000);
+            final touchPlaying = touchLayout && game.playing && !usingPad;
+            final landscape = viewport.maxWidth > viewport.maxHeight;
+            final inset = touchLayout ? 8.0 : 16.0;
+            return Center(
+              child: SingleChildScrollView(
+                physics: touchPlaying
+                    ? const NeverScrollableScrollPhysics()
+                    : null,
+                padding: EdgeInsets.all(inset),
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 1160),
+                  child: Focus(
+                    autofocus: true,
+                    focusNode: arenaFocus,
+                    onFocusChange: (focused) {
+                      if (!focused) game.held.clear();
+                    },
+                    onKeyEvent: (_, event) {
+                      if (usingPad && event is KeyDownEvent) {
+                        setState(() => usingPad = false);
+                      }
+                      if (!game.playing && event is KeyDownEvent) {
+                        if (event.logicalKey == LogicalKeyboardKey.keyT &&
+                            trueModeUnlocked) {
+                          startTrueMode();
+                        } else if (event.logicalKey ==
+                                LogicalKeyboardKey.keyR &&
+                            game.phase.value == DuelPhase.won) {
+                          if (armed) game.start();
+                        } else if (game.phase.value != DuelPhase.won ||
+                            event.logicalKey == LogicalKeyboardKey.keyP) {
+                          continueScreen();
+                        }
+                        return KeyEventResult.handled;
+                      }
+                      final key = keys[event.logicalKey];
+                      if (key == null || !game.playing) {
+                        return KeyEventResult.ignored;
+                      }
+                      if (event is! KeyRepeatEvent) {
+                        game.input(key, event is KeyDownEvent);
+                      }
+                      return KeyEventResult.handled;
+                    },
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        ConstrainedBox(
+                          constraints: BoxConstraints(
+                            maxWidth: touchPlaying && landscape
+                                ? math.max(
+                                    120.0,
+                                    (viewport.maxHeight - 2 * inset - 150) *
+                                        16 /
+                                        9,
+                                  )
+                                : double.infinity,
+                          ),
+                          child: AspectRatio(
+                            aspectRatio: 16 / 9,
+                            child: Stack(
+                              fit: StackFit.expand,
+                              children: [
+                                GameWidget(game: renderer, autofocus: false),
+                                if (!game.playing)
+                                  DuelOverlay(
+                                    phase: phase,
+                                    armed: armed,
+                                    showUnlockNotice: showUnlockNotice,
+                                    trueModeUnlocked: trueModeUnlocked,
+                                    continueScreen: continueScreen,
+                                    startTrueMode: startTrueMode,
+                                    replay: () {
+                                      game.start();
+                                      arenaFocus.requestFocus();
+                                    },
                                   ),
-                                  child: PlayerHearts(health: health),
-                                ),
-                              ),
+                                if (game.playing)
+                                  Positioned(
+                                    top: 10,
+                                    left: 12,
+                                    child: DecoratedBox(
+                                      decoration: const BoxDecoration(
+                                        color: Color(0xd0151815),
+                                      ),
+                                      child: Padding(
+                                        padding: const EdgeInsets.symmetric(
+                                          horizontal: 10,
+                                          vertical: 6,
+                                        ),
+                                        child: PlayerHearts(health: health),
+                                      ),
+                                    ),
+                                  ),
+                                if (phase != DuelPhase.ready)
+                                  Positioned(
+                                    right: 4,
+                                    top: 0,
+                                    child: MusicButton(
+                                      onToggle: arenaFocus.requestFocus,
+                                    ),
+                                  ),
+                              ],
                             ),
-                          if (phase != DuelPhase.ready)
-                            Positioned(
-                              right: 4,
-                              top: 0,
-                              child: MusicButton(
-                                onToggle: arenaFocus.requestFocus,
-                              ),
-                            ),
+                          ),
+                        ),
+                        if (!touchLayout || usingPad) ...[
+                          const SizedBox(height: 16),
+                          ControlsLegend(usingPad: usingPad),
                         ],
-                      ),
+                        if (touchPlaying) ...[
+                          SizedBox(
+                            height: landscape
+                                ? 8
+                                : (viewport.maxHeight * .10).clamp(20, 85),
+                          ),
+                          TouchControls(input: game.input),
+                        ],
+                      ],
                     ),
-                    const SizedBox(height: 16),
-                    ControlsLegend(usingPad: usingPad),
-                    if (game.playing &&
-                        (MediaQuery.sizeOf(context).width < 700 ||
-                            Theme.of(context).platform == TargetPlatform.iOS ||
-                            Theme.of(context).platform ==
-                                TargetPlatform.android)) ...[
-                      const SizedBox(height: 10),
-                      Wrap(
-                        alignment: WrapAlignment.center,
-                        spacing: 4,
-                        runSpacing: 4,
-                        children: [
-                          touch(Control.left, '←'),
-                          touch(Control.right, '→'),
-                          touch(Control.jump, 'Jump'),
-                          touch(Control.dash, 'Dash'),
-                          touch(Control.strike, 'Strike'),
-                        ],
-                      ),
-                    ],
-                  ],
+                  ),
                 ),
               ),
-            ),
-          ),
+            );
+          },
         ),
       ),
     );
