@@ -337,8 +337,10 @@ class _ArenaPageState extends ConsumerState<ArenaPage>
                       SizedBox(height: layout.controlGap),
                       touch,
                     ],
-                    const SizedBox(height: 16),
-                    const _Tribute(),
+                    if (!portrait) ...[
+                      const SizedBox(height: 16),
+                      const _Tribute(),
+                    ],
                   ],
                 );
                 return CallbackShortcuts(
@@ -406,14 +408,35 @@ class _ArenaPageState extends ConsumerState<ArenaPage>
                               children: [
                                 arena,
                                 Expanded(
-                                  child: SingleChildScrollView(
-                                    physics:
-                                        game.playing &&
-                                            layout.controls ==
-                                                ControlDisplay.touch
-                                        ? const NeverScrollableScrollPhysics()
-                                        : null,
-                                    child: content,
+                                  child: LayoutBuilder(
+                                    builder: (context, space) =>
+                                        SingleChildScrollView(
+                                          physics:
+                                              game.playing &&
+                                                  layout.controls ==
+                                                      ControlDisplay.touch
+                                              ? const NeverScrollableScrollPhysics()
+                                              : null,
+                                          child: ConstrainedBox(
+                                            constraints: BoxConstraints(
+                                              minHeight: space.maxHeight,
+                                            ),
+                                            child: Column(
+                                              mainAxisAlignment:
+                                                  MainAxisAlignment
+                                                      .spaceBetween,
+                                              children: [
+                                                content,
+                                                const Padding(
+                                                  padding: EdgeInsets.only(
+                                                    top: 16,
+                                                  ),
+                                                  child: _Tribute(),
+                                                ),
+                                              ],
+                                            ),
+                                          ),
+                                        ),
                                   ),
                                 ),
                               ],
