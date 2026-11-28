@@ -16,6 +16,10 @@ void main() {
       const ProviderScope(child: MaterialApp(home: ArenaPage())),
     );
     expect(find.textContaining('TAKE THE CHALLENGE'), findsOneWidget);
+    final secretHint = find.text(
+      'Win without taking damage to unlock a secret.',
+    );
+    expect(secretHint, findsOneWidget);
     expect(find.text('LinkedIn'), findsNothing);
     await tester.ensureVisible(find.textContaining('TAKE THE CHALLENGE'));
     await tester.pump();
@@ -36,6 +40,7 @@ void main() {
     widget.game!.duel.phase.value = DuelPhase.won;
     await tester.pump(const Duration(seconds: 1));
     expect(find.text('True Mode [T]'), findsNothing);
+    expect(secretHint, findsOneWidget);
     expect(
       (await SharedPreferences.getInstance()).getBool('trueModeUnlocked'),
       isNot(true),
@@ -57,6 +62,7 @@ void main() {
     await tester.pump(const Duration(milliseconds: 400));
     expect(find.text('Challenge passed'), findsOneWidget);
     expect(find.text('True Mode unlocked'), findsOneWidget);
+    expect(secretHint, findsNothing);
     expect(find.text('View prize [P]'), findsNothing);
     await tester.sendKeyEvent(LogicalKeyboardKey.keyQ);
     expect(find.text('Contact details'), findsNothing);

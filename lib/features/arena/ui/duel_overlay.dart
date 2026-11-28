@@ -95,6 +95,14 @@ class DuelOverlay extends StatelessWidget {
                   color: const Color(0xffffe6b1),
                 ),
               ),
+              if (!trueModeUnlocked) ...[
+                const SizedBox(height: 8),
+                const Text(
+                  'Win without taking damage to unlock a secret.',
+                  textAlign: TextAlign.center,
+                  style: caption,
+                ),
+              ],
               const SizedBox(height: 8),
               ConstrainedBox(
                 constraints: const BoxConstraints(minHeight: 44),
