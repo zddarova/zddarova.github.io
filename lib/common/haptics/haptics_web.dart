@@ -28,18 +28,23 @@ web.HTMLInputElement _switch() => web.HTMLInputElement()
 
 void trySwitchTick() {
   if (web.document.hidden) return;
-  // A combat event has no direct tap. Older WebKit may honor this request;
+  // Request one tick for a press or a combat event. Older WebKit may honor it;
   // newer versions can silently ignore it. Never synthesize a pulse train.
   final label = web.HTMLLabelElement()
     ..setAttribute('aria-hidden', 'true')
     ..style.cssText =
         'position:fixed;left:-100px;opacity:0;pointer-events:none;'
     ..append(_switch());
+  final focused = web.document.activeElement;
   web.document.body?.append(label);
   try {
     label.click();
   } finally {
+    final movedFocus = label.contains(web.document.activeElement);
     label.remove();
+    if (movedFocus && focused != null && focused.isA<web.HTMLElement>()) {
+      (focused as web.HTMLElement).focus(web.FocusOptions(preventScroll: true));
+    }
   }
 }
 

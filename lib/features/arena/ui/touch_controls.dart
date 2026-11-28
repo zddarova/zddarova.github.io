@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:contact_duel/common/theme.dart';
 
 import 'package:flutter/gestures.dart';
@@ -10,7 +11,7 @@ import 'package:contact_duel/common/haptics/haptics.dart';
 import '../data/touch_defaults_stub.dart'
     if (dart.library.js_interop) '../data/touch_defaults_web.dart';
 
-class TouchControls extends StatefulWidget {
+class TouchControls extends ConsumerStatefulWidget {
   const TouchControls({
     super.key,
     required this.size,
@@ -21,10 +22,10 @@ class TouchControls extends StatefulWidget {
   final double size;
   final void Function(Control, bool) input;
   @override
-  State<TouchControls> createState() => _TouchControlsState();
+  ConsumerState<TouchControls> createState() => _TouchControlsState();
 }
 
-class _TouchControlsState extends State<TouchControls> {
+class _TouchControlsState extends ConsumerState<TouchControls> {
   late final VoidCallback restoreTouchDefaults;
   @override
   void initState() {
@@ -43,7 +44,7 @@ class _TouchControlsState extends State<TouchControls> {
 
   final held = <int, Control>{};
 
-  void change(int pointer, Control? next) {
+  void change(int pointer, Control? next, {bool touch = false}) {
     final previous = held[pointer];
     if (previous == next) return;
     held.remove(pointer);
@@ -51,8 +52,12 @@ class _TouchControlsState extends State<TouchControls> {
       widget.input(previous, false);
     }
     if (next != null) {
-      if (!held.containsValue(next)) widget.input(next, true);
+      final newlyPressed = !held.containsValue(next);
       held[pointer] = next;
+      if (newlyPressed) {
+        widget.input(next, true);
+        if (widget.active && touch) ref.read(hapticsControllerProvider).press();
+      }
     }
     setState(() {});
   }
@@ -119,17 +124,13 @@ class _TouchControlsState extends State<TouchControls> {
       );
     }
 
-    Widget surface(Control control, [String? label]) {
-      final button = key(control, label);
-      return widget.active ? HapticSurface(button) : button;
-    }
-
     Widget action(Control control, String label) => Listener(
       behavior: HitTestBehavior.opaque,
-      onPointerDown: (e) => change(e.pointer, control),
+      onPointerDown: (e) =>
+          change(e.pointer, control, touch: e.kind == PointerDeviceKind.touch),
       onPointerUp: (e) => change(e.pointer, null),
       onPointerCancel: (e) => change(e.pointer, null),
-      child: surface(control, label),
+      child: key(control, label),
     );
     Control? direction(Offset local) {
       if (local.dy < 0 ||
@@ -147,13 +148,21 @@ class _TouchControlsState extends State<TouchControls> {
       children: [
         Listener(
           behavior: HitTestBehavior.opaque,
-          onPointerDown: (e) => change(e.pointer, direction(e.localPosition)),
-          onPointerMove: (e) => change(e.pointer, direction(e.localPosition)),
+          onPointerDown: (e) => change(
+            e.pointer,
+            direction(e.localPosition),
+            touch: e.kind == PointerDeviceKind.touch,
+          ),
+          onPointerMove: (e) => change(
+            e.pointer,
+            direction(e.localPosition),
+            touch: e.kind == PointerDeviceKind.touch,
+          ),
           onPointerUp: (e) => change(e.pointer, null),
           onPointerCancel: (e) => change(e.pointer, null),
           child: Row(
             spacing: 6,
-            children: [surface(Control.left), surface(Control.right)],
+            children: [key(Control.left), key(Control.right)],
           ),
         ),
         Column(
