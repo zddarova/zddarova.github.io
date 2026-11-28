@@ -331,15 +331,6 @@ class _CardPageState extends State<CardPage>
                                               child: Row(
                                                 mainAxisSize: MainAxisSize.min,
                                                 children: [
-                                                  const Text(
-                                                    'HP  ',
-                                                    style: TextStyle(
-                                                      fontFamily:
-                                                          'Share Tech Mono',
-                                                      fontWeight:
-                                                          FontWeight.bold,
-                                                    ),
-                                                  ),
                                                   for (int i = 0; i < 5; i++)
                                                     Padding(
                                                       padding:
